@@ -131,6 +131,7 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 - Une capture valide reçoit 201 et apparaît en tête de la liste. PUT : 405. OPTIONS : 204.
 - Bonus : DELETE api.php?id=..., avec la clé, efface la ligne et sa photo (204, puis 404).
 - SECURITE.md : les dix points, chacun avec sa preuve.
+- Les tests officiels du kit (tests.txt, en local) : 401, 401, 422, 422, 415, 422, 201, puis 201 sans position et 204 pour le bonus DELETE (sur la capture de test, pas sur la 9).
 
 ### Ce que j'ai demandé à l'assistant
 
