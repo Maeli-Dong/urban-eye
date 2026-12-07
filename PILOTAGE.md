@@ -91,3 +91,31 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Lundi 30 novembre 2026 - Jalon 4 : la photo et la position
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- Un bouton « + » flotte en bas à droite de la grille et ouvre l'écran « Nouvelle capture » (/nouvelle).
+- L'écran explique pourquoi il veut l'appareil photo avant que le téléphone pose la question ; après un refus définitif, il propose d'ouvrir les réglages.
+- Le déclencheur prend une photo (qualité 0,6) et l'affiche en aperçu ; « Reprendre » revient à l'appareil.
+- Après la photo, la position est relevée (src/position.js) : recherche, coordonnées, refus ou erreur, jamais d'écran blanc.
+- app.json contient mes phrases d'autorisation et retire ce que l'application ne demande jamais (micro, position permanente).
+- Bonus : le nom de la rue au-dessus des coordonnées, une photo de la photothèque, retourner l'appareil.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire les exercices 1 à 6 et les trois bonus : il a recopié le code du cours, l'a adapté à mes onglets et a vérifié que l'application compile.
+- Rédiger une partie de cette entrée, faire le commit et le push.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Ma grille est dans app/(tabs)/index.js (bonus des onglets) : le bouton « + » y est ajouté, et nouvelle.js reste dans app/ pour s'ouvrir par-dessus les onglets, avec la flèche de retour.
+- Bonus photothèque : expo-image-picker ajoutait la permission du micro sur Android. Il a maintenant sa ligne dans les plugins d'app.json, avec le micro et l'appareil photo à false.
+- Bonus photothèque : la position relevée est celle du moment où je choisis la photo, pas celle où elle a été prise. Mieux : (à compléter)
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

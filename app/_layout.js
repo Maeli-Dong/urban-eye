@@ -17,6 +17,8 @@ export default function Layout() {
     >
       {/* La grille est dans le groupe d'onglets et a déjà son en-tête (EnTete) : pas de barre au-dessus */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* L'écran de la nouvelle capture : son titre dans la barre */}
+      <Stack.Screen name="nouvelle" options={{ title: 'Nouvelle capture' }} />
     </Stack>
   );
 }
