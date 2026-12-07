@@ -149,3 +149,31 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Mardi 1er décembre 2026 - Jalon 6 : envoyer une capture
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- L'adresse du serveur et la clé d'écriture sont dans .env (EXPO_PUBLIC_API_URL, EXPO_PUBLIC_CLE_API), que Git ignore ; le dépôt n'a que .env.exemple.
+- Sous la photo : un formulaire contrôlé (titre, catégorie parmi les quatre de theme.js, lieu). « Envoyer » reste grisé sans titre ni catégorie, ou pendant la recherche de la position.
+- envoyerCapture (src/api.js) envoie la capture en JSON, photo en base64 (qualité 0,5), clé dans X-Cle. Pendant l'envoi : une roue, le bouton désactivé. Raté : le message du serveur, et le formulaire reste rempli. Réussi : retour à la grille.
+- La grille se recharge à chaque retour (useFocusEffect et useCallback) : la nouvelle capture apparaît en tête.
+- Bonus : le lieu prérempli avec le nom de la rue ; « Supprimer » dans la barre de la fiche, après confirmation ; la photothèque envoie aussi sa photo en base64.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire les exercices 1 à 6 et les bonus : il a recopié le code du cours, l'a fusionné avec mes bonus de l'AMM 18 et adapté à mes onglets, et vérifié que l'application compile avec les valeurs de .env.
+- Rédiger une partie de cette entrée, faire le commit et le push.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Ma grille est dans app/(tabs)/index.js : les changements de l'exercice 4 y sont faits.
+- Le bonus d'hier (le nom de la rue affiché au-dessus des coordonnées) est remplacé par celui du jour : la rue remplit le champ « lieu », s'il est vide.
+- Mes boutons Photothèque et Retourner (bonus de l'AMM 18) sont gardés sur l'appareil photo.
+- La limite du bouton « Supprimer » (n'importe qui avec la clé peut tout supprimer) est notée dans SECURITE.md.
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

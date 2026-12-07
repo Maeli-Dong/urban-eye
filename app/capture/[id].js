@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { lireCapture } from '../../src/api';
+import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { lireCapture, supprimerCapture } from '../../src/api';
 import { couleurs, espace, polices, tailles } from '../../src/theme';
 import Fiche from '../../src/components/Fiche';
 
@@ -19,6 +19,25 @@ export default function EcranCapture() {
       .then(setCapture)
       .catch(() => setCapture(null));
   }, [id]);
+
+  // BONUS : supprimer la capture, après confirmation. Réussi : retour à la grille.
+  const supprimer = () => {
+    Alert.alert('Supprimer cette capture ?', 'La photo est effacée du serveur.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await supprimerCapture(id);
+            router.back();
+          } catch (erreur) {
+            Alert.alert('Suppression impossible', erreur.message);
+          }
+        },
+      },
+    ]);
+  };
 
   // 1. En attendant la réponse
   if (capture === undefined) {
@@ -45,7 +64,17 @@ export default function EcranCapture() {
   // 3. La capture est là
   return (
     <>
-      <Stack.Screen options={{ title: capture.titre }} />
+      <Stack.Screen
+        options={{
+          title: capture.titre,
+          // BONUS : le bouton « Supprimer », à droite dans la barre
+          headerRight: () => (
+            <Pressable onPress={supprimer} accessibilityLabel="Supprimer cette capture">
+              <Text style={styles.supprimer}>Supprimer</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <Fiche capture={capture} />
     </>
   );
@@ -69,6 +98,12 @@ const styles = StyleSheet.create({
     fontSize: tailles.texte,
   },
   lien: {
+    color: couleurs.accent,
+    fontFamily: polices.texteGras,
+    fontSize: tailles.texte,
+  },
+  // BONUS : le bouton « Supprimer » de la barre
+  supprimer: {
     color: couleurs.accent,
     fontFamily: polices.texteGras,
     fontSize: tailles.texte,

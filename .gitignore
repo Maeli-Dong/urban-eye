@@ -30,7 +30,8 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files : .env contient votre clé, il n'entre jamais dans le dépôt
+.env
 .env*.local
 
 # typescript

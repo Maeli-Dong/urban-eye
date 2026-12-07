@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { lireCaptures, lirePage } from '../../src/api';
@@ -19,9 +19,9 @@ export default function Grille() {
   // Où en est la demande : 'chargement', 'erreur' ou 'pret'
   const [etat, setEtat] = useState('chargement');
 
-  // Demander les captures au serveur, par api.js
+  // Demander les captures au serveur, par api.js.
+  // Sans roue : au retour sur la grille, elle reste affichée pendant qu'on demande la liste à jour.
   const charger = async () => {
-    setEtat('chargement');
     try {
       setCaptures(await lireCaptures());
       setEtat('pret');
@@ -30,6 +30,12 @@ export default function Grille() {
       console.log('Erreur :', erreur.message);
       setEtat('erreur');
     }
+  };
+
+  // Réessayer après une erreur : la roue, puis la demande
+  const reessayer = () => {
+    setEtat('chargement');
+    charger();
   };
 
   // Bonus 1 : tirer la liste vers le bas pour la recharger
@@ -63,10 +69,13 @@ export default function Grille() {
     }
   };
 
-  // Une seule fois, à l'ouverture de l'écran : le tableau [] vide
-  useEffect(() => {
-    charger();
-  }, []);
+  // Chaque fois que la grille revient à l'écran : à l'ouverture,
+  // et au retour de « Nouvelle capture ». useEffect ne le ferait qu'une fois.
+  useFocusEffect(
+    useCallback(() => {
+      charger();
+    }, [])
+  );
 
   // Les captures à afficher : toutes, ou celles de la catégorie choisie
   const visibles = filtre === 'tout'
@@ -88,7 +97,7 @@ export default function Grille() {
     return (
       <View style={styles.centre}>
         <Text style={styles.message}>Impossible de charger les captures.</Text>
-        <Pressable onPress={charger} style={styles.bouton}>
+        <Pressable onPress={reessayer} style={styles.bouton}>
           <Text style={styles.texteBouton}>Réessayer</Text>
         </Pressable>
       </View>
