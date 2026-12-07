@@ -59,3 +59,35 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 - Adresse : https://api-amorce.techniques-graphiques.be/public/contributions?page=1 (JSON : items, total, pages ; 24 captures par page).
 - Champs utiles : id, thumb_url (la grille), photo_url (la fiche), category (la pastille), author_pseudo, taken_at (la date), note, lat et lng.
 - Ce qui manque : le titre (note est souvent null) et le nom du lieu (seulement lat et lng) ; taken_at est à remettre au format jour/mois/année, et l'id est un texte, pas un nombre.
+
+## Lundi 7 décembre 2026 - NT 16 : mon backend en lecture
+
+### Mon choix de backend
+
+- PHP et MySQL, la voie conseillée : la même que pour mes œuvres à la séance 10.
+- Pourquoi : (à compléter)
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- Elle lit mes propres captures, sur mon serveur, et plus celles d'Amorce.
+- api.php renvoie la liste ({"data": [...]}, les plus récentes d'abord), filtre par catégorie (?categorie=graff) et renvoie une seule capture (?id=3).
+- Un id inconnu répond 404, un id qui n'est pas un nombre répond 400, toujours en JSON.
+- La fiche appelle une vraie route (?id=) : plus besoin de la mémoire de la liste.
+- Seul src/api.js a changé dans l'application. Le serveur est rangé dans le dossier serveur/ ; identifiants.php reste hors de Git.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- M'expliquer la séance et la création de la base dans phpMyAdmin.
+- Créer identifiants.php (local et en ligne), recopier le code du cours pour les exercices 2, 3 et 5, et tester avec curl.
+- Ranger le serveur dans le dépôt, rédiger une partie de cette entrée, faire le commit et le push.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Mes deux captures avaient une catégorie vide et une image sans extension (sticker au lieu de sticker.jpg) : corrigé dans phpMyAdmin.
+- La grille appelle encore lirePage (bonus de l'AMM 17), absent du api.js du cours : l'assistant a gardé un lirePage qui répond « pas de page suivante », pour ne toucher à aucun écran.
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)
