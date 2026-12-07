@@ -119,3 +119,32 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Mardi 1er décembre 2026 (matin) - Jalon 6, côté serveur : recevoir une capture
+
+### Ce que mon serveur fait de plus qu'au début de la séance
+
+- Il reçoit une capture : POST api.php, en JSON, photo comprise (base64), avec la clé dans l'en-tête X-Cle.
+- Sans clé ou avec une mauvaise : 401. Avec la clé du modèle : 500, personne n'écrit.
+- Il contrôle tout ce qui entre : titre (obligatoire, 200 caractères), catégorie (liste blanche), lieu, position (bornes), et répond 422 avec un message précis.
+- La photo : type réel lu par finfo (415 sinon), 8 Mo au plus, nom tiré au hasard par le serveur ; photos/.htaccess n'exécute rien et ne liste rien.
+- Une capture valide reçoit 201 et apparaît en tête de la liste. PUT : 405. OPTIONS : 204.
+- Bonus : DELETE api.php?id=..., avec la clé, efface la ligne et sa photo (204, puis 404).
+- SECURITE.md : les dix points, chacun avec sa preuve.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire les exercices 2 à 7 et le bonus : il a recopié le code du cours, choisi la clé, lancé les tests en local avec curl et rempli SECURITE.md avec les preuves.
+- Rédiger une partie de cette entrée, faire le commit et le push.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Mon identifiants.php local contenait les valeurs du serveur en ligne (l'API locale répondait 500, [1045]) : remis aux valeurs de XAMPP. Les valeurs en ligne sont dans un dossier à part, hors du dépôt, pour le FTP.
+- Le bonus DELETE a été testé sur la capture de test, pas sur id=9 (l'exemple du cours) : c'est une de mes vraies captures.
+- Point 10 : l'API répond aussi en http, sans redirection vers https. Noté dans SECURITE.md.
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

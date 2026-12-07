@@ -1,0 +1,7 @@
+# photos/.htaccess : ce dossier reçoit des fichiers envoyés par n'importe qui.
+# Rien n'y est jamais exécuté, même un fichier piégé qui passerait les contrôles d'api.php.
+<FilesMatch "\.(php|phtml|php[0-9]|phar|cgi|pl)$">
+  Require all denied
+</FilesMatch>
+# Pas de liste du dossier : on ouvre une photo par son nom, on ne parcourt pas le dossier
+Options -Indexes

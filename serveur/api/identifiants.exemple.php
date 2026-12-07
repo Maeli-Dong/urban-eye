@@ -19,3 +19,12 @@ $port         = '3306';
 $base         = 'urbaneye';
 $utilisateur  = 'root';
 $mot_de_passe = '';
+
+// NT 17 : l'écriture. La clé que votre application enverra dans l'en-tête X-Cle.
+// Une phrase longue (16 caractères au moins), à vous, sans accent (trois mots et un nombre).
+// Tant qu'elle vaut celle du modèle, le serveur refuse toute écriture.
+// Jamais dans Git, jamais dans un message : elle donne le droit d'écrire dans votre base.
+$cle_ecriture = 'remplacez-par-votre-phrase-secrete';
+
+// Le nom qui signe les captures envoyées : votre prénom
+$auteur = 'prenom';
