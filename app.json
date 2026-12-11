@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Urban Eye Maeli",
+    "name": "SLAP",
     "slug": "urban-eye-prof",
     "scheme": "urbaneye",
     "owner": "heff-3ti",
@@ -18,9 +18,8 @@
     "android": {
       "package": "be.heff.urbaneye.prof",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FF4610",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
@@ -38,7 +37,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Urban Eye utilise l'appareil photo pour photographier ce que vous repérez en ville.",
+          "cameraPermission": "SLAP utilise l'appareil photo pour photographier ce que vous repérez en ville.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -46,7 +45,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Urban Eye note la position de chaque capture pour la placer sur la carte.",
+          "locationWhenInUsePermission": "SLAP note la position de chaque capture pour la placer sur la carte.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }
@@ -54,9 +53,19 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Urban Eye ouvre votre photothèque pour ajouter une capture déjà photographiée.",
+          "photosPermission": "SLAP ouvre votre photothèque pour ajouter une capture déjà photographiée.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FF4610"
         }
       ]
     ]

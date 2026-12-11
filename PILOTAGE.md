@@ -177,3 +177,34 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Vendredi 11 décembre 2026 - AMM 20 : la direction artistique SLAP
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- Elle porte ma direction artistique SLAP (charte, pages 13 à 15) : fond noir, orange Slap #FF4610 pour l'accent, cartes #161616, texte blanc, texte doux à 58 % de blanc.
+- Les quatre catégories ont leurs couleurs de la charte : Stickers orange, Enseignes & Typo corail, Graff & Illus violet, WTF bordeaux. Les pastilles ont le contour blanc « sticker ».
+- Les polices de la charte sont chargées avant le premier écran (useFonts, écran de démarrage gardé) : Gasoek One pour les titres, Archivo pour le texte.
+- Le logo SLAP est dans l'en-tête de la grille. Il contient déjà le nom : la ligne « Urban Eye » est retirée.
+- icon.png, android-icon-foreground.png, android-icon-monochrome.png et splash-icon.png sont les miens, en 1024 × 1024, tirés des SVG de la charte. app.json : nom « SLAP », fond orange pour l'icône Android et l'écran de démarrage.
+- npx expo config et npx expo-doctor passent sans erreur (20/20).
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Appliquer mon design (dossier Design Slap et charte PDF) et faire les exercices 1 à 4 et les bonus de la séance 20 : il a relevé les couleurs et les polices, mesuré les contrastes, généré les images depuis mes SVG, vérifié la configuration et fait le commit.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Contrastes : sur l'orange et le corail, l'encre des pastilles est noire, pas blanche comme dans la charte. Le blanc n'y atteint que 3,4:1 et 2,6:1 ; le noir, 6,1:1 et 8,0:1. Sur le violet et le bordeaux, l'encre reste blanche (14,8:1 et 9,7:1).
+- Le texte des boutons orange est foncé (#161616, 5,3:1) au lieu du blanc de la charte (3,4:1), pour la même raison.
+- Le violet et le bordeaux se voyaient mal sur le fond noir (1,4:1 et 2,2:1) : le contour blanc des stickers de la charte règle aussi ce problème.
+- Les formes « éclat » (Graff) et « explosion » (WTF) de la charte ne sont pas reprises dans les pastilles, qui ne savent faire que rond et carré : Graff reste rond, WTF carré. Le nom écrit dans la pastille distingue toujours les familles.
+- La police mono de la charte (Cascadia Mono, ou JetBrains Mono sur le site) n'est pas chargée : theme.js n'a que trois polices (titre, texte, texteGras).
+- Le dossier app/ avait été déplacé dans Design Slap pendant l'ajout du design (l'application n'avait plus d'écran) : remis depuis Git, à l'identique.
+- npx expo-doctor signalait 5 paquets en retard sur le SDK : mis à jour par npx expo install --fix.
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

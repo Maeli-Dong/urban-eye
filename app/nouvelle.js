@@ -125,7 +125,7 @@ export default function NouvelleCapture() {
       <View style={[styles.ecran, styles.centre]}>
         <Text style={styles.titre}>L'appareil photo</Text>
         <Text style={styles.message}>
-          Urban Eye a besoin de l'appareil photo pour photographier ce que vous repérez en ville.
+          SLAP a besoin de l'appareil photo pour photographier ce que vous repérez en ville.
         </Text>
         {permission.canAskAgain ? (
           // 2a. Le téléphone peut encore poser la question
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   },
   appareil: {
     flex: 1,
-    backgroundColor: couleurs.texte,
+    backgroundColor: couleurs.fond,
   },
   // BONUS (AMM 18) : la rangée du bas, Photothèque, déclencheur, Retourner
   commandes: {
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     borderWidth: 6,
-    borderColor: couleurs.surface,
+    borderColor: couleurs.texte,
     backgroundColor: couleurs.accent,
   },
   inactif: {

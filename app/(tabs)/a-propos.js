@@ -9,7 +9,7 @@ export default function APropos() {
       <View style={styles.contenu}>
         <Text style={styles.titre}>À propos</Text>
         <Text style={styles.texte}>
-          Urban Eye capture la ville : stickers, enseignes, graffs et curiosités.
+          SLAP archive la rue en un tap : stickers, enseignes, graffs et curiosités.
         </Text>
       </View>
     </SafeAreaView>

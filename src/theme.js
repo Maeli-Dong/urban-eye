@@ -6,11 +6,12 @@
 // LES COULEURS
 // ==========================================
 export const couleurs = {
-  fond: '#F4F1EA',      // le fond de l'écran
-  surface: '#FFFFFF',   // le fond d'une carte
-  texte: '#111216',     // le texte principal
-  texteDoux: '#6B6B6B', // le texte secondaire : le lieu, la date
-  accent: '#FF4F1F',    // la couleur de la marque : le filtre choisi, les détails
+  // SLAP, mode sombre (charte, page 13) : 60 % noir, ~20 % orange, le reste en secondaires
+  fond: '#000000',      // noir : le fond de l'écran
+  surface: '#161616',   // cellule sombre de la charte : le fond d'une carte
+  texte: '#FFFFFF',     // blanc : le texte principal (21:1 sur le fond)
+  texteDoux: '#949494', // le blanc à 58 % de la charte : le lieu, la date (6,9:1 sur le fond)
+  accent: '#FF4610',    // orange Slap : le filtre choisi, les détails (6,1:1 sur le fond)
 };
 
 // ==========================================
@@ -19,10 +20,11 @@ export const couleurs = {
 // forme : 'rond' ou 'carre'
 // ==========================================
 export const categories = {
-  stickers: { label: 'Stickers', couleur: '#FFD23F', encre: '#111216', forme: 'rond' },
-  enseignes: { label: 'Enseignes', couleur: '#2F6BFF', encre: '#FFFFFF', forme: 'carre' },
-  graff: { label: 'Graff', couleur: '#FF4FA3', encre: '#111216', forme: 'rond' },
-  wtf: { label: 'WTF', couleur: '#B8FF3C', encre: '#111216', forme: 'carre' },
+  // Charte, page 14. Encre noire sur l'orange et le corail : le blanc n'y atteint que 3,4:1 et 2,6:1
+  stickers: { label: 'Stickers', couleur: '#FF4610', encre: '#000000', forme: 'rond' },       // 6,1:1
+  enseignes: { label: 'Enseignes & Typo', couleur: '#FF7655', encre: '#000000', forme: 'carre' }, // 8,0:1
+  graff: { label: 'Graff & Illus', couleur: '#3E1255', encre: '#FFFFFF', forme: 'rond' },     // 14,8:1
+  wtf: { label: 'WTF', couleur: '#8C0917', encre: '#FFFFFF', forme: 'carre' },              // 9,7:1
 };
 
 // ==========================================
@@ -32,9 +34,9 @@ export const categories = {
 // chaque police, tel que useFonts() la charge.
 // ==========================================
 export const polices = {
-  titre: undefined,
-  texte: undefined,
-  texteGras: undefined,
+  titre: 'GasoekOne_400Regular',  // charte : titres, jamais sous 18 px
+  texte: 'Archivo_400Regular',    // charte : texte courant
+  texteGras: 'Archivo_700Bold',   // boutons, étiquettes
 };
 
 // ==========================================
