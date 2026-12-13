@@ -1,58 +1,90 @@
-// Urban Eye : votre direction artistique, en un seul endroit.
-// Les composants lisent leurs couleurs, leurs polices et leurs espacements ICI,
-// jamais en dur. Changer une valeur ici change toute l'application.
+// SLAP : la direction artistique, en un seul endroit (reprise de Design Slap/css/style.css).
+// Les composants lisent leurs couleurs, leurs polices et leurs mesures ICI, jamais en dur.
 
 // ==========================================
-// LES COULEURS
+// LA PALETTE DE LA CHARTE (Logo et couleurs)
 // ==========================================
-export const couleurs = {
-  // SLAP, mode sombre (charte, page 13) : 60 % noir, ~20 % orange, le reste en secondaires
-  fond: '#000000',      // noir : le fond de l'écran
-  surface: '#161616',   // cellule sombre de la charte : le fond d'une carte
-  texte: '#FFFFFF',     // blanc : le texte principal (21:1 sur le fond)
-  texteDoux: '#949494', // le blanc à 58 % de la charte : le lieu, la date (6,9:1 sur le fond)
-  accent: '#FF4610',    // orange Slap : le filtre choisi, les détails (6,1:1 sur le fond)
+export const palette = {
+  coral: '#FF7655',
+  orange: '#FF4610',
+  bordeaux: '#8C0917',
+  violet: '#3E1255',
+  brun: '#552300',
+  ink: '#000000',
+  white: '#FFFFFF',
+  // sur fond noir, le violet et le bordeaux sont éclaircis pour rester lisibles (style.css, v9)
+  violetClair: '#8A4FB0',
+  bordeauxClair: '#D0283A',
 };
 
 // ==========================================
-// LES QUATRE CATÉGORIES
-// couleur : le fond de la pastille ; encre : son texte ;
-// forme : 'rond' ou 'carre'
+// NUIT (par défaut) ET JOUR : les variables --bg, --fg, --cell... du prototype
 // ==========================================
-export const categories = {
-  // Charte, page 14. Encre noire sur l'orange et le corail : le blanc n'y atteint que 3,4:1 et 2,6:1
-  stickers: { label: 'Stickers', couleur: '#FF4610', encre: '#000000', forme: 'rond' },       // 6,1:1
-  enseignes: { label: 'Enseignes & Typo', couleur: '#FF7655', encre: '#000000', forme: 'carre' }, // 8,0:1
-  graff: { label: 'Graff & Illus', couleur: '#3E1255', encre: '#FFFFFF', forme: 'rond' },     // 14,8:1
-  wtf: { label: 'WTF', couleur: '#8C0917', encre: '#FFFFFF', forme: 'carre' },              // 9,7:1
+export const modes = {
+  dark: {
+    bg: '#000000',
+    fg: '#FFFFFF',
+    cell: '#0C0C0C',
+    cell2: '#161616',
+    line: 'rgba(255,255,255,0.18)',
+    dim: 'rgba(255,255,255,0.58)',
+    barre: 'light',
+  },
+  light: {
+    bg: '#FFFFFF',
+    fg: '#000000',
+    cell: '#FFFFFF',
+    cell2: '#F4F1EE',
+    line: 'rgba(0,0,0,0.85)',
+    dim: 'rgba(0,0,0,0.58)',
+    barre: 'dark',
+  },
 };
 
 // ==========================================
-// LES POLICES
-// Vides pour l'instant : le téléphone utilise sa police système.
-// Elles arrivent avec votre direction artistique : le nom exact de
-// chaque police, tel que useFonts() la charge.
+// LES QUATRE FAMILLES : couleur + forme = reconnaissable sans lire.
+// La clé est celle de la base (categorie) ; « slap » est le nom court du prototype.
+// ==========================================
+export const CATS = {
+  stickers: { id: 'stickers', short: 'STK', color: '#FF4610', shape: 'circle' },
+  enseignes: { id: 'enseignes', short: 'TYP', color: '#FF7655', shape: 'square' },
+  graff: { id: 'graff', short: 'GRF', color: '#3E1255', shape: 'splat' },
+  wtf: { id: 'wtf', short: 'WTF', color: '#8C0917', shape: 'burst' },
+};
+export const CAT_ORDER = ['stickers', 'enseignes', 'graff', 'wtf'];
+
+// ==========================================
+// LES POLICES (noms tels que useFonts les charge, dans app/_layout.js)
+// Gasoek One : titres. Archivo : texte. JetBrains Mono : données (≈ Cascadia Mono).
 // ==========================================
 export const polices = {
-  titre: 'GasoekOne_400Regular',  // charte : titres, jamais sous 18 px
-  texte: 'Archivo_400Regular',    // charte : texte courant
-  texteGras: 'Archivo_700Bold',   // boutons, étiquettes
+  display: 'GasoekOne_400Regular',
+  body: 'Archivo_400Regular',
+  body200: 'Archivo_200ExtraLight',
+  body300: 'Archivo_300Light',
+  body500: 'Archivo_500Medium',
+  body600: 'Archivo_600SemiBold',
+  body700: 'Archivo_700Bold',
+  body800: 'Archivo_800ExtraBold',
+  mono: 'JetBrainsMono_400Regular',
+  monoBold: 'JetBrainsMono_700Bold',
 };
 
 // ==========================================
-// LES TAILLES, LES ESPACEMENTS, LES ARRONDIS
+// LES MESURES : --r, --r-s, --gap, --pad, --nav-h
 // ==========================================
-export const tailles = {
-  petit: 12,
-  texte: 15,
-  titre: 18,
-  grand: 32,
+export const mesures = {
+  r: 30,
+  rs: 18,
+  gap: 10,
+  pad: 14,
+  navH: 74,
 };
 
-export const espace = {
-  s: 8,
-  m: 16,
-  l: 24,
+// Le texte « mono » du prototype : petites capitales espacées
+export const mono = {
+  fontFamily: polices.mono,
+  fontSize: 11,
+  letterSpacing: 0.66,
+  textTransform: 'uppercase',
 };
-
-export const rayon = 12;

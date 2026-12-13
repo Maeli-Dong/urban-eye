@@ -1,51 +1,76 @@
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, GasoekOne_400Regular } from '@expo-google-fonts/gasoek-one';
-import { Archivo_400Regular, Archivo_700Bold } from '@expo-google-fonts/archivo';
-import { couleurs, polices } from '../src/theme';
+import { useFonts } from 'expo-font';
+import { GasoekOne_400Regular } from '@expo-google-fonts/gasoek-one';
+import {
+  Archivo_200ExtraLight,
+  Archivo_300Light,
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
+} from '@expo-google-fonts/archivo';
+import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono';
+import { SlapProvider, useSlap } from '../src/slap/contexte';
+import Fiche from '../src/components/Fiche';
+import { Demarrage, Toast, Wipe } from '../src/components/Calques';
 
-// L'écran de démarrage reste affiché tant que les polices chargent
+// L'écran de démarrage du téléphone (orange) reste affiché tant que les polices chargent
 SplashScreen.preventAutoHideAsync();
 
-// Le cadre de tous les écrans : une pile (Stack).
-// screenOptions règle la barre de navigation de TOUS les écrans,
-// avec les valeurs de theme.js : aucune couleur en dur ici non plus.
+// Le cadre de l'app : une pile (Stack) sans barre de titre, comme le prototype.
+// Les onglets (tabs), l'appareil photo (nouvelle) et les crédits.
+// Par-dessus tout : la fiche, le toast, la transition et le démarrage animé.
+function Cadre() {
+  const { c, mode, etat } = useSlap();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="nouvelle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="credits" options={{ animation: 'slide_from_right' }} />
+      </Stack>
+      <Fiche />
+      <Wipe />
+      <Toast />
+      <Demarrage pret={etat !== 'chargement'} />
+    </View>
+  );
+}
+
 export default function Layout() {
-  // Les polices de la charte SLAP (page 15) : leurs noms ici sont ceux que theme.js utilise
+  // Les polices de la charte : Gasoek One (titres), Archivo (texte), JetBrains Mono (données)
   const [policesChargees, erreurPolices] = useFonts({
     GasoekOne_400Regular,
+    Archivo_200ExtraLight,
+    Archivo_300Light,
     Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
     Archivo_700Bold,
+    Archivo_800ExtraBold,
+    JetBrainsMono_400Regular,
+    JetBrainsMono_700Bold,
   });
 
-  // Polices prêtes (ou impossibles à charger) : on retire l'écran de démarrage
   useEffect(() => {
     if (policesChargees || erreurPolices) {
       SplashScreen.hideAsync();
     }
   }, [policesChargees, erreurPolices]);
 
-  // Rien à l'écran tant que les polices ne sont pas là
   if (!policesChargees && !erreurPolices) {
     return null;
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: couleurs.fond },
-        headerTintColor: couleurs.texte,
-        headerTitleStyle: { fontFamily: polices.titre },
-        headerShadowVisible: false,
-        headerBackTitle: 'Captures',
-        contentStyle: { backgroundColor: couleurs.fond },
-      }}
-    >
-      {/* La grille est dans le groupe d'onglets et a déjà son en-tête (EnTete) : pas de barre au-dessus */}
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      {/* L'écran de la nouvelle capture : son titre dans la barre */}
-      <Stack.Screen name="nouvelle" options={{ title: 'Nouvelle capture' }} />
-    </Stack>
+    <SlapProvider>
+      <Cadre />
+    </SlapProvider>
   );
 }

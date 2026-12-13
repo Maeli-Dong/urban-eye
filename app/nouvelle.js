@@ -1,103 +1,122 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+// CAPTURE : le viseur plein écran du prototype. La famille EST le déclencheur :
+// toucher le rond orange = photo + classée « Stickers ». Un seul geste.
+// Le gros bouton blanc prend la photo sans famille (on la choisit ensuite).
+// Puis la carte de relecture : famille, position, heure, titre et lieu (en plus du prototype :
+// le serveur demande un titre), et « Slap it » envoie la capture à api.php.
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import Svg, { Path } from 'react-native-svg';
 import { envoyerCapture } from '../src/api';
 import { lireLieu, lirePosition } from '../src/position';
-import { categories, couleurs, espace, polices, rayon, tailles } from '../src/theme';
+import { useSlap } from '../src/slap/contexte';
+import { statistiques } from '../src/slap/donnees';
+import { CAT_ORDER, CATS, mesures, palette, polices } from '../src/theme';
+import { PastilleGps } from '../src/components/Entete';
+import { EtiquetteFamille, Meta } from '../src/components/Fiche';
+import Forme from '../src/components/Forme';
+import Logo from '../src/components/Logo';
+import { Appui, Bouton, ICONES, Icone, Mono } from '../src/components/ui';
 
-// L'écran « Nouvelle capture » : son adresse est /nouvelle.
-// La photo, la position, le formulaire, et l'envoi vers votre serveur.
-export default function NouvelleCapture() {
-  // L'autorisation de l'appareil photo : null tant que le téléphone n'a pas répondu
+export default function Capture() {
+  const { t, locale, setGps, toast, buzz, recharger } = useSlap();
+  const { top, bottom } = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
   const [permission, demander] = useCameraPermissions();
-
-  // Une référence vers l'appareil photo, pour lui demander une photo
   const appareil = useRef(null);
-
-  // L'appareil est-il prêt à prendre une photo ?
   const [pret, setPret] = useState(false);
-
-  // BONUS (AMM 18) : l'objectif utilisé, 'back' (derrière) ou 'front' (devant)
   const [objectif, setObjectif] = useState('back');
 
-  // La photo prise : null tant qu'il n'y en a pas, puis { uri, base64 }
+  // La photo prise : null, puis { uri, base64 } ; la famille ; classée d'un geste ou à choisir
   const [photo, setPhoto] = useState(null);
+  const [categorie, setCategorie] = useState('stickers');
+  const [auto, setAuto] = useState(false);
+  const [heure, setHeure] = useState(new Date());
 
-  // La position : null, puis { lat, lng }
+  // La position : 'recherche', 'ok', 'refusee' ou 'erreur'
   const [position, setPosition] = useState(null);
+  const [etatPosition, setEtatPosition] = useState('recherche');
 
-  // Où en est la position : 'attente', 'recherche', 'ok', 'refusee' ou 'erreur'
-  const [etatPosition, setEtatPosition] = useState('attente');
-
-  // Le formulaire : chaque champ a son état, et le champ affiche cet état
   const [titre, setTitre] = useState('');
-  const [categorie, setCategorie] = useState(null);
   const [lieu, setLieu] = useState('');
-
-  // Peut-on envoyer ? Un titre, une catégorie, et la position n'est plus en recherche
-  const complet = titre.trim() !== '' && categorie !== null && etatPosition !== 'recherche';
-
-  // Où en est l'envoi : 'attente', 'envoi' ou 'erreur' ; et le message d'erreur
   const [etatEnvoi, setEtatEnvoi] = useState('attente');
   const [message, setMessage] = useState('');
 
-  // Relever la position, par position.js
-  const relever = async () => {
-    setEtatPosition('recherche');
+  const flash = useRef(new Animated.Value(0)).current;
+  const carte = useRef(new Animated.Value(0)).current;
+
+  // La position est relevée dès l'ouverture du viseur (comme le prototype)
+  useEffect(() => {
+    (async () => {
+      try {
+        const trouvee = await lirePosition();
+        if (trouvee === null) {
+          setEtatPosition('refusee');
+          return;
+        }
+        setPosition(trouvee);
+        setGps(trouvee);
+        setEtatPosition('ok');
+        // le nom de la rue remplit le champ « lieu », s'il est encore vide
+        const rue = await lireLieu(trouvee);
+        if (rue !== null) setLieu((v) => (v === '' ? rue : v));
+      } catch (erreur) {
+        console.log('Position :', erreur.message);
+        setEtatPosition('erreur');
+      }
+    })();
+  }, [setGps]);
+
+  const montrer = (p, cat) => {
+    setPhoto(p);
+    if (cat) setCategorie(cat);
+    setAuto(!!cat);
+    setHeure(new Date());
+    setEtatEnvoi('attente');
+    carte.setValue(0);
+    Animated.spring(carte, { toValue: 1, friction: 6, tension: 45, useNativeDriver: true }).start();
+  };
+
+  // Un tap = la photo (et la famille, si c'est un bouton de famille)
+  const shooter = async (cat) => {
+    if (!pret || !appareil.current) return;
+    buzz(true);
+    flash.setValue(0.9);
+    Animated.timing(flash, { toValue: 0, duration: 500, useNativeDriver: true }).start();
     try {
-      const trouvee = await lirePosition();
-      if (trouvee === null) {
-        setEtatPosition('refusee');
-        return;
-      }
-      setPosition(trouvee);
-      setEtatPosition('ok');
-      // BONUS : le nom de la rue remplit le champ « lieu », s'il est encore vide
-      const rue = await lireLieu(trouvee);
-      if (rue !== null) {
-        setLieu(actuel => (actuel === '' ? rue : actuel));
-      }
+      const r = await appareil.current.takePictureAsync({ quality: 0.5, base64: true });
+      montrer({ uri: r.uri, base64: r.base64 }, cat);
     } catch (erreur) {
-      // Le détail, dans le terminal d'Expo : pour vous, pas pour l'utilisateur
-      console.log('Position :', erreur.message);
-      setEtatPosition('erreur');
+      console.log('Photo :', erreur.message);
     }
   };
 
-  // Prendre la photo, puis relever la position pendant que l'aperçu s'affiche
-  const prendre = async () => {
-    // base64 : la photo en texte, pour voyager dans le JSON
-    const resultat = await appareil.current.takePictureAsync({ quality: 0.5, base64: true });
-    setPhoto({ uri: resultat.uri, base64: resultat.base64 });
-    relever();
+  // Importer une photo déjà dans le téléphone
+  const importer = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5, base64: true });
+    if (r.canceled) return;
+    montrer({ uri: r.assets[0].uri, base64: r.assets[0].base64 }, null);
   };
 
-  // BONUS (AMM 18) : choisir une photo déjà dans le téléphone (pas d'autorisation à demander :
-  // le téléphone ne montre à l'application que la photo choisie). En base64, comme l'appareil.
-  const choisir = async () => {
-    const resultat = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5, base64: true });
-    if (resultat.canceled) {
-      return;
-    }
-    setPhoto({ uri: resultat.assets[0].uri, base64: resultat.assets[0].base64 });
-    relever();
+  const choisirFamille = (cat) => {
+    setCategorie(cat);
+    buzz();
+    carte.setValue(0.85);
+    Animated.spring(carte, { toValue: 1, friction: 4, useNativeDriver: true }).start();
   };
 
-  // BONUS (AMM 18) : passer de l'objectif de derrière à celui de devant, et inversement
-  const retourner = () => {
-    setPret(false);
-    setObjectif(avant => (avant === 'back' ? 'front' : 'back'));
-  };
-
-  // Envoyer la capture, par api.js. Réussi : retour à la grille.
-  // Raté : un message, et le formulaire reste rempli pour réessayer.
-  const envoyer = async () => {
+  // Slap it : la capture part vers api.php ; réussi → +1 slap, retour à la galerie
+  const slapIt = async () => {
     setEtatEnvoi('envoi');
     try {
-      await envoyerCapture({ titre: titre.trim(), categorie, lieu: lieu.trim(), photo, position });
-      router.back();
+      await envoyerCapture({ titre: titre.trim() || t('cam.new'), categorie, lieu: lieu.trim(), photo, position });
+      const liste = await recharger();
+      const serie = liste ? statistiques(liste).serie : 1;
+      toast(t('toast.slap', { cat: t('cat.' + categorie), n: serie }));
+      router.navigate('/');
     } catch (erreur) {
       console.log('Envoi :', erreur.message);
       setMessage(erreur.message);
@@ -105,328 +124,207 @@ export default function NouvelleCapture() {
     }
   };
 
-  // Effacer la photo et la position, et revenir à l'appareil photo.
-  // Le formulaire, lui, reste rempli.
-  const reprendre = () => {
-    setPhoto(null);
-    setPosition(null);
-    setEtatPosition('attente');
-    setPret(false);
-  };
+  const fermer = () => (router.canGoBack() ? router.back() : router.navigate('/'));
 
-  // 1. Le téléphone n'a pas encore répondu : un écran vide, sans clignotement
+  const haut = (
+    <View style={{ position: 'absolute', top: top + 14, left: mesures.pad, right: mesures.pad, flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Icone d={ICONES.fermer} label={t('aria.close')} onPress={fermer} fond="rgba(0,0,0,0.45)" bord="rgba(255,255,255,0.25)" couleur="#fff" />
+      <PastilleGps sombre />
+    </View>
+  );
+
+  // 1. Le téléphone n'a pas encore répondu
   if (permission === null) {
-    return <View style={styles.ecran} />;
+    return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   }
 
-  // 2. Pas (encore) d'autorisation : on explique AVANT de demander
-  if (!permission.granted) {
+  // 2. Pas d'autorisation : on explique AVANT de demander (en plus du prototype)
+  if (!permission.granted && photo === null) {
     return (
-      <View style={[styles.ecran, styles.centre]}>
-        <Text style={styles.titre}>L'appareil photo</Text>
-        <Text style={styles.message}>
-          SLAP a besoin de l'appareil photo pour photographier ce que vous repérez en ville.
+      <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 30, gap: 22 }}>
+        <Logo kind="v" color={palette.orange} width={110} />
+        <Text style={{ fontFamily: polices.body, fontSize: 16, lineHeight: 23, color: '#fff', textAlign: 'center' }}>
+          {permission.canAskAgain ? t('cam.perm') : t('cam.permDenied')}
         </Text>
         {permission.canAskAgain ? (
-          // 2a. Le téléphone peut encore poser la question
-          <Pressable onPress={demander} style={styles.bouton}>
-            <Text style={styles.texteBouton}>Autoriser l'appareil photo</Text>
-          </Pressable>
+          <Bouton label={t('cam.permBtn')} onPress={demander} />
         ) : (
-          // 2b. Refusé pour de bon : seul l'utilisateur peut revenir en arrière, dans les réglages
-          <>
-            <Text style={styles.message}>Vous l'avez refusé : autorisez-le dans les réglages du téléphone.</Text>
-            <Pressable onPress={() => Linking.openSettings()} style={styles.bouton}>
-              <Text style={styles.texteBouton}>Ouvrir les réglages</Text>
-            </Pressable>
-          </>
+          <Bouton label={t('cam.permSettings')} onPress={() => Linking.openSettings()} />
         )}
+        <Bouton label={t('cam.import')} ghost clair onPress={importer} />
+        {haut}
       </View>
     );
   }
 
-  // 3. Autorisé, pas encore de photo : l'appareil photo, et les boutons par-dessus
-  if (photo === null) {
-    return (
-      <View style={styles.appareil}>
-        <CameraView
-          ref={appareil}
-          style={StyleSheet.absoluteFill}
-          facing={objectif}
-          onCameraReady={() => setPret(true)}
-        />
-        {/* CameraView n'accepte pas d'enfants : les boutons sont posés par-dessus */}
-        <View style={styles.commandes}>
-          {/* BONUS (AMM 18) : une photo de la photothèque */}
-          <Pressable onPress={choisir} style={styles.boutonAppareil} accessibilityLabel="Choisir dans la photothèque">
-            <Text style={styles.texteAppareil}>Photothèque</Text>
-          </Pressable>
-          <Pressable
-            onPress={prendre}
-            disabled={!pret}
-            style={[styles.declencheur, !pret && styles.inactif]}
-            accessibilityLabel="Prendre la photo"
-          />
-          {/* BONUS (AMM 18) : retourner l'appareil */}
-          <Pressable onPress={retourner} style={styles.boutonAppareil} accessibilityLabel="Retourner l'appareil photo">
-            <Text style={styles.texteAppareil}>Retourner</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
+  // La découpe du viseur : tout est assombri sauf un grand cadre arrondi
+  const fx = W * 0.09;
+  const fy = H * 0.17;
+  const fw = W - 2 * fx;
+  const fh = H - fy - H * 0.36;
+  const rr = 34;
+  const cadre = `M${fx + rr} ${fy}H${fx + fw - rr}A${rr} ${rr} 0 0 1 ${fx + fw} ${fy + rr}V${fy + fh - rr}A${rr} ${rr} 0 0 1 ${fx + fw - rr} ${fy + fh}H${fx + rr}A${rr} ${rr} 0 0 1 ${fx} ${fy + fh - rr}V${fy + rr}A${rr} ${rr} 0 0 1 ${fx + rr} ${fy}Z`;
 
-  // 4. La photo est prise : l'aperçu, la position et le formulaire
+  const cat = CATS[categorie];
+  const gpsTexte =
+    etatPosition === 'ok' ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}` : etatPosition === 'recherche' ? t('cam.gpsWait') : t('cam.gpsOff');
+  const champ = { backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 };
+
   return (
-    <ScrollView
-      style={styles.ecran}
-      contentContainerStyle={styles.contenu}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
-      <Image source={photo} style={styles.apercu} />
-
-      <View style={styles.position}>
-        {etatPosition === 'recherche' && (
-          <View style={styles.ligne}>
-            <ActivityIndicator color={couleurs.accent} />
-            <Text style={styles.message}>Recherche de la position...</Text>
-          </View>
-        )}
-        {etatPosition === 'ok' && (
-          <Text style={styles.coordonnees}>
-            Latitude {position.lat.toFixed(5)}{'\n'}Longitude {position.lng.toFixed(5)}
-          </Text>
-        )}
-        {etatPosition === 'refusee' && (
-          <>
-            <Text style={styles.message}>Position non relevée : vous avez refusé l'accès à la position.</Text>
-            <Pressable onPress={() => Linking.openSettings()} style={styles.boutonDiscret}>
-              <Text style={styles.texteDiscret}>Ouvrir les réglages</Text>
-            </Pressable>
-          </>
-        )}
-        {etatPosition === 'erreur' && (
-          <>
-            <Text style={styles.message}>Position introuvable : la localisation est-elle activée ?</Text>
-            <Pressable onPress={relever} style={styles.boutonDiscret}>
-              <Text style={styles.texteDiscret}>Réessayer</Text>
-            </Pressable>
-          </>
-        )}
-      </View>
-
-      <View style={styles.formulaire}>
-        <Text style={styles.etiquette}>Titre</Text>
-        <TextInput
-          value={titre}
-          onChangeText={setTitre}
-          placeholder="Ce que vous avez repéré"
-          placeholderTextColor={couleurs.texteDoux}
-          maxLength={200}
-          style={styles.champ}
-        />
-
-        <Text style={styles.etiquette}>Catégorie</Text>
-        <View style={styles.categories}>
-          {Object.keys(categories).map(cle => {
-            const choisie = cle === categorie;
-            const c = categories[cle];
-            return (
-              <Pressable
-                key={cle}
-                onPress={() => setCategorie(cle)}
-                style={[styles.categorie, choisie && { backgroundColor: c.couleur, borderColor: c.couleur }]}
-              >
-                <Text style={[styles.texteCategorie, choisie && { color: c.encre }]}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      {/* ---------- LE VISEUR ---------- */}
+      {permission.granted && <CameraView ref={appareil} style={StyleSheet.absoluteFill} facing={objectif} onCameraReady={() => setPret(true)} />}
+      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={W} height={H}>
+        <Path d={`M0 0H${W}V${H}H0Z${cadre}`} fill="rgba(0,0,0,0.35)" fillRule="evenodd" />
+        <Path d={cadre} fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} />
+      </Svg>
+      {haut}
+      <Mono pointerEvents="none" style={{ position: 'absolute', top: top + 70, left: 0, right: 0, textAlign: 'center', fontSize: 10, color: '#fff' }}>
+        {t('cam.hint')}
+      </Mono>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 20, paddingHorizontal: mesures.pad, paddingBottom: bottom + 20 }}>
+        <View style={{ flexDirection: 'row', gap: 8, maxWidth: 440, width: '100%', alignSelf: 'center', marginBottom: 18 }}>
+          {CAT_ORDER.map((id) => (
+            <Appui
+              key={id}
+              onPress={() => shooter(id)}
+              accessibilityRole="button"
+              accessibilityLabel={t('cam.as', { cat: t('cat.' + id) })}
+              styleExterieur={{ flex: 1 }}
+              style={{ alignItems: 'center', gap: 3, paddingTop: 10, paddingBottom: 8, borderRadius: 22, backgroundColor: CATS[id].color }}
+            >
+              <Forme cat={id} size={44} />
+              <Mono style={{ fontSize: 10, color: '#fff' }}>{CATS[id].short}</Mono>
+            </Appui>
+          ))}
         </View>
-
-        <Text style={styles.etiquette}>Lieu (facultatif)</Text>
-        <TextInput
-          value={lieu}
-          onChangeText={setLieu}
-          placeholder="Rue Haute, Bruxelles"
-          placeholderTextColor={couleurs.texteDoux}
-          maxLength={200}
-          style={styles.champ}
-        />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', maxWidth: 320, width: '100%', alignSelf: 'center' }}>
+          <Icone d={ICONES.importer} label={t('cam.import')} onPress={importer} fond="rgba(0,0,0,0.45)" bord="rgba(255,255,255,0.3)" couleur="#fff" />
+          <Appui
+            onPress={() => shooter(null)}
+            accessibilityRole="button"
+            accessibilityLabel={t('cam.shutter')}
+            scale={0.85}
+            style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pret ? 1 : 0.5 }}
+          >
+            <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: palette.orange }} />
+          </Appui>
+          <Icone
+            d={ICONES.retourner}
+            label={t('cam.flip')}
+            onPress={() => {
+              setPret(false);
+              setObjectif((o) => (o === 'back' ? 'front' : 'back'));
+            }}
+            fond="rgba(0,0,0,0.45)"
+            bord="rgba(255,255,255,0.3)"
+            couleur="#fff"
+          />
+        </View>
       </View>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: flash }]} />
 
-      {etatEnvoi === 'erreur' && (
-        <Text style={styles.erreur}>La capture n'est pas partie : {message}</Text>
+      {/* ---------- LA RELECTURE ---------- */}
+      {photo && (
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 16, paddingTop: top + 16, paddingBottom: bottom + 16, paddingHorizontal: mesures.pad }}>
+            <Animated.View
+              style={{
+                maxWidth: 420,
+                width: '100%',
+                alignSelf: 'center',
+                backgroundColor: cat.color,
+                borderRadius: mesures.r,
+                padding: 10,
+                gap: 4,
+                opacity: carte.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+                transform: [
+                  { translateY: carte.interpolate({ inputRange: [0, 1], outputRange: [200, 0] }) },
+                  { rotate: carte.interpolate({ inputRange: [0, 1], outputRange: ['10deg', '0deg'] }) },
+                  { scale: carte.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) },
+                ],
+              }}
+            >
+              <View style={{ borderRadius: 22, overflow: 'hidden', aspectRatio: 4 / 3.6, backgroundColor: '#000' }}>
+                <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={t('cam.new')} />
+              </View>
+              <View style={{ paddingTop: 14, paddingHorizontal: 10, paddingBottom: 8, gap: 6 }}>
+                <Mono style={{ color: 'rgba(255,255,255,0.7)' }}>{t('cam.new')}</Mono>
+                <EtiquetteFamille cat={categorie} t={t} />
+                <Meta
+                  lignes={[
+                    ['GPS', gpsTexte],
+                    [t('m.time'), heure.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })],
+                    [t('m.sort'), auto ? t('m.auto') : t('m.pick')],
+                  ]}
+                />
+                {/* en plus du prototype : le titre (obligatoire pour le serveur) et le lieu */}
+                <View style={champ}>
+                  <Mono style={{ fontSize: 9, color: 'rgba(255,255,255,0.7)' }}>{t('cam.title')}</Mono>
+                  <TextInput
+                    value={titre}
+                    onChangeText={setTitre}
+                    placeholder={t('cam.new')}
+                    placeholderTextColor="rgba(255,255,255,0.55)"
+                    maxLength={200}
+                    accessibilityLabel={t('cam.title')}
+                    style={{ fontFamily: polices.body700, fontSize: 16, color: '#fff', padding: 0, marginTop: 2 }}
+                  />
+                </View>
+                <View style={champ}>
+                  <Mono style={{ fontSize: 9, color: 'rgba(255,255,255,0.7)' }}>{t('cam.place')}</Mono>
+                  <TextInput
+                    value={lieu}
+                    onChangeText={setLieu}
+                    placeholder={t('cam.placeHint')}
+                    placeholderTextColor="rgba(255,255,255,0.55)"
+                    maxLength={200}
+                    accessibilityLabel={t('cam.place')}
+                    style={{ fontFamily: polices.body, fontSize: 14, color: '#fff', padding: 0, marginTop: 2 }}
+                  />
+                </View>
+              </View>
+            </Animated.View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {CAT_ORDER.map((id) => {
+                const on = id === categorie;
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => choisirFamille(id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={t('cat.' + id)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, opacity: on ? 1 : 0.55, backgroundColor: on ? '#fff' : 'transparent', borderWidth: 1, borderColor: on ? '#fff' : 'rgba(255,255,255,0.3)' }}
+                  >
+                    <Forme cat={id} size={18} />
+                    <Mono gras style={{ color: on ? '#000' : '#fff' }}>
+                      {CATS[id].short}
+                    </Mono>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {etatEnvoi === 'erreur' && (
+              <Text accessibilityLiveRegion="assertive" style={{ fontFamily: polices.body700, fontSize: 14, color: palette.coral, textAlign: 'center' }}>
+                {message}
+              </Text>
+            )}
+
+            <View style={{ flexDirection: 'row', gap: 10, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
+              <Bouton label={t('cam.reshoot')} ghost clair onPress={() => setPhoto(null)} style={{ flex: 1 }} disabled={etatEnvoi === 'envoi'} />
+              <Bouton
+                label={etatEnvoi === 'envoi' ? t('cam.sending') : t('cam.slapIt')}
+                onPress={slapIt}
+                disabled={etatEnvoi === 'envoi' || etatPosition === 'recherche'}
+                style={{ flex: 1.6 }}
+              />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       )}
-
-      {/* Désactivé pendant l'envoi : deux touchers ne font pas deux captures */}
-      <Pressable
-        onPress={envoyer}
-        disabled={!complet || etatEnvoi === 'envoi'}
-        style={[styles.bouton, (!complet || etatEnvoi === 'envoi') && styles.inactif]}
-      >
-        {etatEnvoi === 'envoi'
-          ? <ActivityIndicator color={couleurs.surface} />
-          : <Text style={styles.texteBouton}>Envoyer</Text>}
-      </Pressable>
-
-      <Pressable onPress={reprendre} style={styles.boutonDiscret}>
-        <Text style={styles.texteDiscret}>Reprendre la photo</Text>
-      </Pressable>
-    </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  ecran: {
-    flex: 1,
-    backgroundColor: couleurs.fond,
-  },
-  centre: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espace.m,
-    padding: espace.l,
-  },
-  contenu: {
-    gap: espace.m,
-    padding: espace.m,
-  },
-  titre: {
-    color: couleurs.texte,
-    fontFamily: polices.titre,
-    fontSize: tailles.titre,
-  },
-  message: {
-    color: couleurs.texteDoux,
-    fontFamily: polices.texte,
-    fontSize: tailles.texte,
-    textAlign: 'center',
-  },
-  bouton: {
-    alignSelf: 'center',
-    paddingVertical: espace.s,
-    paddingHorizontal: espace.m,
-    borderRadius: 999,
-    backgroundColor: couleurs.accent,
-  },
-  texteBouton: {
-    color: couleurs.surface,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-  },
-  boutonDiscret: {
-    alignSelf: 'center',
-    padding: espace.s,
-  },
-  texteDiscret: {
-    color: couleurs.accent,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-  },
-  appareil: {
-    flex: 1,
-    backgroundColor: couleurs.fond,
-  },
-  // BONUS (AMM 18) : la rangée du bas, Photothèque, déclencheur, Retourner
-  commandes: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: espace.l * 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-  },
-  declencheur: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 6,
-    borderColor: couleurs.texte,
-    backgroundColor: couleurs.accent,
-  },
-  inactif: {
-    opacity: 0.4,
-  },
-  boutonAppareil: {
-    paddingVertical: espace.s,
-    paddingHorizontal: espace.m,
-    borderRadius: 999,
-    backgroundColor: couleurs.surface,
-  },
-  texteAppareil: {
-    color: couleurs.texte,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-  },
-  apercu: {
-    width: '100%',
-    aspectRatio: 3 / 4,
-    borderRadius: rayon,
-  },
-  position: {
-    gap: espace.s,
-    padding: espace.m,
-    borderRadius: rayon,
-    backgroundColor: couleurs.surface,
-  },
-  ligne: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espace.s,
-  },
-  formulaire: {
-    gap: espace.s,
-    padding: espace.m,
-    borderRadius: rayon,
-    backgroundColor: couleurs.surface,
-  },
-  etiquette: {
-    color: couleurs.texte,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.petit,
-  },
-  champ: {
-    marginBottom: espace.s,
-    paddingVertical: espace.s,
-    paddingHorizontal: espace.m,
-    borderWidth: 1,
-    borderColor: couleurs.texteDoux,
-    borderRadius: rayon,
-    color: couleurs.texte,
-    fontFamily: polices.texte,
-    fontSize: tailles.texte,
-  },
-  categories: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: espace.s,
-    marginBottom: espace.s,
-  },
-  categorie: {
-    paddingVertical: espace.s,
-    paddingHorizontal: espace.m,
-    borderWidth: 1,
-    borderColor: couleurs.texte,
-    borderRadius: 999,
-  },
-  texteCategorie: {
-    color: couleurs.texte,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.petit,
-  },
-  erreur: {
-    color: couleurs.texte,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-    textAlign: 'center',
-  },
-  coordonnees: {
-    color: couleurs.texte,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-    textAlign: 'center',
-  },
-});

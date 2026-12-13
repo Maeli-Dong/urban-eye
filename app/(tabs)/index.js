@@ -1,199 +1,466 @@
-import { useCallback, useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { Link, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { lireCaptures, lirePage } from '../../src/api';
-import { couleurs, espace, polices, tailles } from '../../src/theme';
-import Carte from '../../src/components/Carte';
-import EnTete from '../../src/components/EnTete';
-import Filtres from '../../src/components/Filtres';
+// GALERIE (l'accueil) : trois « tambours » de photos qui tournent, chacun à sa vitesse et dans son sens.
+// Au doigt : on fait tourner un tambour ; toucher une photo ouvre sa fiche.
+// En haut : les familles et la loupe (recherche par titre, sans accents ni majuscules).
+// En bas : le numéro et le titre de la photo de face ; le sélecteur isole un tambour en grand (« solo »).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { useSlap } from '../../src/slap/contexte';
+import { normaliser } from '../../src/slap/donnees';
+import { CAT_ORDER, CATS, mesures, palette, polices } from '../../src/theme';
+import Entete from '../../src/components/Entete';
+import Forme from '../../src/components/Forme';
+import Tambour from '../../src/components/Tambour';
+import { Bouton, ICONES, Mono, Puce } from '../../src/components/ui';
 
-export default function Grille() {
-  // La catégorie choisie dans la barre des filtres : 'tout' au départ
-  const [filtre, setFiltre] = useState('tout');
+const SPEEDS = [0.16, -0.11, 0.21]; // cartes / seconde (signe = sens)
+const MIN_CARDS = 12; // sous ce nombre on duplique, pour boucler sans trou
+const NB = 3; // gsm : 3 bandes horizontales
+const mod = (a, n) => ((a % n) + n) % n;
 
-  // Les captures reçues du serveur : aucune au départ
-  const [captures, setCaptures] = useState([]);
-
-  // Où en est la demande : 'chargement', 'erreur' ou 'pret'
-  const [etat, setEtat] = useState('chargement');
-
-  // Demander les captures au serveur, par api.js.
-  // Sans roue : au retour sur la grille, elle reste affichée pendant qu'on demande la liste à jour.
-  const charger = async () => {
-    try {
-      setCaptures(await lireCaptures());
-      setEtat('pret');
-    } catch (erreur) {
-      // Le détail de l'erreur, dans le terminal d'Expo : pour vous, pas pour l'utilisateur
-      console.log('Erreur :', erreur.message);
-      setEtat('erreur');
-    }
-  };
-
-  // Réessayer après une erreur : la roue, puis la demande
-  const reessayer = () => {
-    setEtat('chargement');
-    charger();
-  };
-
-  // Bonus 1 : tirer la liste vers le bas pour la recharger
-  const [rafraichit, setRafraichit] = useState(false);
-  const rafraichir = async () => {
-    setRafraichit(true);
-    try {
-      setCaptures(await lireCaptures());
-      setPage(1);
-      setDerniere(false);
-    } catch (erreur) {
-      console.log('Erreur :', erreur.message);
-    }
-    setRafraichit(false);
-  };
-
-  // Bonus 2 : en bas de la liste, la page suivante
-  const [page, setPage] = useState(1);
-  const [derniere, setDerniere] = useState(false);
-  const suivante = async () => {
-    if (derniere || rafraichit) {
-      return;
-    }
-    try {
-      const resultat = await lirePage(page + 1);
-      setCaptures(avant => [...avant, ...resultat.captures]);
-      setPage(page + 1);
-      setDerniere(resultat.derniere);
-    } catch (erreur) {
-      console.log('Erreur :', erreur.message);
-    }
-  };
-
-  // Chaque fois que la grille revient à l'écran : à l'ouverture,
-  // et au retour de « Nouvelle capture ». useEffect ne le ferait qu'une fois.
-  useFocusEffect(
-    useCallback(() => {
-      charger();
-    }, [])
-  );
-
-  // Les captures à afficher : toutes, ou celles de la catégorie choisie
-  const visibles = filtre === 'tout'
-    ? captures
-    : captures.filter(capture => capture.categorie === filtre);
-
-  // 1. En attendant la réponse
-  if (etat === 'chargement') {
-    return (
-      <View style={styles.centre}>
-        <ActivityIndicator size="large" color={couleurs.accent} />
-        <Text style={styles.message}>Chargement des captures...</Text>
-      </View>
-    );
+// mélange toujours pareil pour un même tambour (graine)
+function shuffle(a, seed) {
+  let s = seed * 9301 + 49297;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-
-  // 2. Le serveur n'a pas répondu : un message et un bouton, jamais un écran blanc
-  if (etat === 'erreur') {
-    return (
-      <View style={styles.centre}>
-        <Text style={styles.message}>Impossible de charger les captures.</Text>
-        <Pressable onPress={reessayer} style={styles.bouton}>
-          <Text style={styles.texteBouton}>Réessayer</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  // 3. Les captures sont là
-  return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.ecran}>
-        <FlatList
-          data={visibles}
-          keyExtractor={capture => String(capture.id)}
-          numColumns={2}
-          columnWrapperStyle={styles.ligne}
-          contentContainerStyle={styles.contenu}
-          ListHeaderComponent={
-            <>
-              <EnTete nombre={visibles.length} />
-              <Filtres actif={filtre} onChoisir={setFiltre} captures={captures} />
-            </>
-          }
-          ListEmptyComponent={
-            <Text style={styles.message}>Aucune capture dans cette catégorie.</Text>
-          }
-          renderItem={({ item }) => <Carte capture={item} />}
-          refreshing={rafraichit}
-          onRefresh={rafraichir}
-          onEndReached={suivante}
-          onEndReachedThreshold={0.5}
-        />
-        {/* Le bouton « + » : il flotte au-dessus de la grille et mène à /nouvelle */}
-        <Link href="/nouvelle" asChild>
-          <Pressable style={styles.plus} accessibilityLabel="Nouvelle capture">
-            <Text style={styles.textePlus}>+</Text>
-          </Pressable>
-        </Link>
-        <StatusBar style="light" />
-      </SafeAreaView>
-    </SafeAreaProvider>
-  );
+  return a;
 }
 
-const styles = StyleSheet.create({
-  ecran: {
-    flex: 1,
-    backgroundColor: couleurs.fond,
-  },
-  contenu: {
-    gap: espace.m,
-    paddingHorizontal: espace.m,
-    paddingBottom: espace.l,
-  },
-  ligne: {
-    justifyContent: 'space-between',
-  },
-  centre: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espace.m,
-    padding: espace.l,
-    backgroundColor: couleurs.fond,
-  },
-  message: {
-    color: couleurs.texteDoux,
-    fontFamily: polices.texte,
-    fontSize: tailles.texte,
-    textAlign: 'center',
-  },
-  bouton: {
-    paddingVertical: espace.s,
-    paddingHorizontal: espace.m,
-    borderRadius: 999,
-    backgroundColor: couleurs.accent,
-  },
-  texteBouton: {
-    color: couleurs.surface,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.texte,
-  },
-  plus: {
-    position: 'absolute',
-    right: espace.l,
-    bottom: espace.l,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: couleurs.accent,
-  },
-  textePlus: {
-    color: couleurs.surface,
-    fontFamily: polices.texteGras,
-    fontSize: tailles.grand,
-    lineHeight: tailles.grand + 4,
-  },
-});
+export default function Galerie() {
+  const { c, t, captures, etat, recharger, ouvrirFiche, buzz, filtreDemande, setFiltreDemande } = useSlap();
+  const { top, bottom } = useSafeAreaInsets();
+  const [taille, setTaille] = useState(null);
+  const [filtre, setFiltre] = useState(null);
+  const [saisie, setSaisie] = useState('');
+  const [query, setQuery] = useState('');
+  const [ouverte, setOuverte] = useState(false);
+  const [solo, setSolo] = useState(-1);
+  const [shown, setShown] = useState(-1);
+  const [reduire, setReduire] = useState(false);
+  const numero = useRef(new Animated.Value(1)).current;
+  const largeurLoupe = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduire);
+  }, []);
+
+  // La page Concept a demandé une famille : on l'applique en arrivant
+  useFocusEffect(
+    useCallback(() => {
+      if (filtreDemande !== null) {
+        setFiltre(filtreDemande);
+        setFiltreDemande(null);
+      }
+    }, [filtreDemande, setFiltreDemande])
+  );
+
+  // la recherche attend que la frappe se calme (160 ms)
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(saisie), 160);
+    return () => clearTimeout(id);
+  }, [saisie]);
+
+  const list = useMemo(() => {
+    const nq = normaliser(query.trim());
+    return captures.filter((x) => (!filtre || x.categorie === filtre) && (!nq || normaliser(x.titre).includes(nq)));
+  }, [captures, filtre, query]);
+
+  // ---------- Les tambours : chacun a toutes les photos, dans son propre ordre ----------
+  const drums = useMemo(() => {
+    if (!list.length) return [];
+    return Array.from({ length: NB }, (_, k) => {
+      let items = shuffle(list.map((_, i) => i), k + 1);
+      const base = items.slice();
+      while (items.length < MIN_CARDS) items = items.concat(base);
+      const f = k * 1.7;
+      const D = { k, items, n: items.length, f, target: f, v: 0, speed: SPEEDS[k], hold: 0, drag: false, t0: 0, front: -1 };
+      D.anim = new Animated.Value(f);
+      D.focus = new Animated.Value(k === 0 ? 1 : 0);
+      // pilote natif : la galerie envoie f, le téléphone place les cartes
+      Animated.timing(D.anim, { toValue: f, duration: 0, useNativeDriver: true }).start();
+      Animated.timing(D.focus, { toValue: k === 0 ? 1 : 0, duration: 0, useNativeDriver: true }).start();
+      return D;
+    });
+  }, [list]);
+
+  const focus = useRef(0);
+  const soloRef = useRef(-1);
+  soloRef.current = solo;
+
+  useEffect(() => {
+    focus.current = 0;
+    setShown(-1);
+    setSolo(-1);
+  }, [drums]);
+
+  const setFocus = useCallback(
+    (k) => {
+      if (k === focus.current) return;
+      drums[focus.current]?.focus.setValue(0);
+      focus.current = k;
+      drums[k]?.focus.setValue(1);
+      drums[k].front = -1;
+    },
+    [drums]
+  );
+
+  // ---------- La boucle : à chaque image, chaque tambour avance ou se cale sur une photo ----------
+  useEffect(() => {
+    if (!drums.length) return;
+    let last = 0;
+    let raf;
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      last = now;
+      for (const D of drums) {
+        const pause = D.drag || now < D.hold || D.k === soloRef.current;
+        if (pause) {
+          D.v += (0 - D.v) * Math.min(1, dt * 6);
+          if (!D.drag) D.target += (Math.round(D.target) - D.target) * Math.min(1, dt * 8); // se cale sur une photo
+          D.f += (D.target - D.f) * Math.min(1, dt * 9);
+        } else {
+          D.v += ((reduire ? 0 : D.speed) - D.v) * Math.min(1, dt * 1.2); // reprise en douceur
+          D.f += D.v * dt;
+          D.target = D.f;
+        }
+        // on garde f entre 0 et n (la boucle est la même)
+        if (D.f >= D.n || D.f < 0) {
+          const k = Math.floor(D.f / D.n) * D.n;
+          D.f -= k;
+          D.target -= k;
+          D.t0 -= k;
+        }
+        D.anim.setValue(D.f);
+        if (D.k === focus.current) {
+          const front = mod(Math.round(D.f), D.n);
+          if (front !== D.front) {
+            D.front = front;
+            setShown(D.items[front]);
+          }
+        }
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [drums, reduire]);
+
+  // le numéro saute quand la photo de face change
+  useEffect(() => {
+    numero.setValue(0);
+    Animated.spring(numero, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }).start();
+  }, [shown, numero]);
+
+  // ---------- Le doigt : glisser fait tourner le tambour ----------
+  const pans = useMemo(
+    () =>
+      drums.map((D) => {
+        const axe = () => (D.k === soloRef.current ? 'y' : 'x');
+        return PanResponder.create({
+          onMoveShouldSetPanResponder: (_, g) => (axe() === 'x' ? Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy) : Math.abs(g.dy) > 6),
+          onPanResponderTerminationRequest: () => false,
+          onPanResponderGrant: () => {
+            D.drag = true;
+            D.t0 = D.target;
+            setFocus(D.k);
+          },
+          onPanResponderMove: (_, g) => {
+            const s = D.taille || 100;
+            D.target = D.t0 - (axe() === 'x' ? g.dx : g.dy) / (s * 0.9);
+          },
+          onPanResponderRelease: () => {
+            D.drag = false;
+            D.target = Math.round(D.target);
+            D.hold = performance.now() + 2500;
+          },
+          onPanResponderTerminate: () => {
+            D.drag = false;
+            D.hold = performance.now() + 2500;
+          },
+        });
+      }),
+    [drums, setFocus]
+  );
+
+  // ---------- Mise en page : la zone libre entre les familles (en haut) et le panneau (en bas) ----------
+  const W = taille?.w ?? 0;
+  const H = taille?.h ?? 0;
+  const yFiltres = top + 76;
+  const y0 = yFiltres + 36 + 6;
+  const infoBas = bottom + mesures.navH + 22;
+  const y1 = H - infoBas - 86 - 6;
+  const zoneH = Math.max(200, y1 - y0);
+  const placer = (k) => {
+    if (k === solo) {
+      // solo : un seul tambour vertical, en grand (la bande a pivoté)
+      const cw = Math.min(W * 0.78, zoneH * 0.6 * 0.8);
+      return { axe: 'y', cw, ch: cw / 0.8, zone: { x: 0, y: y0, w: W, h: zoneH } };
+    }
+    const h = zoneH / NB;
+    const ch = h - 22;
+    return { axe: 'x', cw: Math.min(ch * 1.25, W * 0.6), ch, zone: { x: 0, y: y0 + h * k, w: W, h } };
+  };
+
+  const entrerSolo = (k) => {
+    buzz();
+    if (k < 0 || k === solo) {
+      if (solo >= 0) drums[solo].hold = performance.now() + 1200;
+      setSolo(-1);
+      return;
+    }
+    setFocus(k);
+    drums[k].target = Math.round(drums[k].f);
+    setSolo(k);
+  };
+
+  const ouvrirCarte = (D, i) => {
+    setFocus(D.k);
+    D.hold = performance.now() + 2500;
+    ouvrirFiche(list[i]);
+  };
+
+  const choisirFamille = (f) => {
+    buzz();
+    setFiltre(f);
+  };
+
+  const ouvrirLoupe = (oui) => {
+    setOuverte(oui);
+    Animated.spring(largeurLoupe, { toValue: oui ? 1 : 0, friction: 8, tension: 60, useNativeDriver: false }).start();
+  };
+
+  const toutAfficher = () => {
+    setSaisie('');
+    setQuery('');
+    setFiltre(null);
+    ouvrirLoupe(false);
+  };
+
+  const it = shown >= 0 ? list[shown] : list[0];
+  const gc = it ? CATS[it.categorie]?.color ?? palette.orange : palette.orange;
+  const mots = it ? it.titre.toUpperCase().split(' ') : [];
+  const moitie = Math.ceil(mots.length / 2);
+  const vide = etat === 'ok' && !list.length;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={(e) => setTaille({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {/* le halo de la couleur de la famille affichée (.g-stage::before) */}
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="halo" cx="50%" cy="50%" rx="60%" ry="50%">
+            <Stop offset="0" stopColor={gc} stopOpacity={0.3} />
+            <Stop offset="0.7" stopColor={gc} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#halo)" />
+      </Svg>
+
+      {taille &&
+        drums.map((D, k) => {
+          const p = placer(k);
+          D.taille = p.axe === 'x' ? p.cw : p.ch;
+          return (
+            <Tambour
+              key={`${k}-${list.length}-${filtre}-${query}`}
+              D={D}
+              list={list}
+              axe={p.axe}
+              cw={p.cw}
+              ch={p.ch}
+              zone={p.zone}
+              visible={solo < 0 || solo === k}
+              panHandlers={pans[k]?.panHandlers}
+              onCarte={ouvrirCarte}
+            />
+          );
+        })}
+
+      {/* le haut se fond dans le noir derrière l'en-tête et les familles */}
+      <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 136 }}>
+        <Defs>
+          <LinearGradient id="haut" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.7" stopColor={c.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={c.bg} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#haut)" />
+      </Svg>
+
+      {/* les familles (.g-filters) */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ position: 'absolute', top: yFiltres, left: 0, right: 64 }}
+        contentContainerStyle={{ gap: 8, paddingLeft: mesures.pad, paddingRight: 12 }}
+      >
+        <Puce on={!filtre} onPress={() => choisirFamille(null)} fond={c.bg}>
+          {t('g.all')}
+        </Puce>
+        {CAT_ORDER.map((id) => (
+          <Puce key={id} on={filtre === id} cur={it?.categorie === id} curColor={gc} onPress={() => choisirFamille(id)} fond={c.bg} accessibilityLabel={t('cat.' + id)}>
+            <Forme cat={id} size={14} />
+            <Mono gras style={{ color: filtre === id ? c.bg : c.fg }}>
+              {CATS[id].short}
+            </Mono>
+          </Puce>
+        ))}
+      </ScrollView>
+
+      {/* la loupe : un rond qui s'ouvre en champ (.g-search) */}
+      <Animated.View
+        style={{
+          position: 'absolute',
+          zIndex: 3,
+          top: top + 74,
+          right: mesures.pad,
+          height: 36,
+          width: largeurLoupe.interpolate({ inputRange: [0, 1], outputRange: [36, Math.max(36, W - 2 * mesures.pad)] }),
+          borderRadius: 999,
+          backgroundColor: c.cell,
+          borderWidth: ouverte ? 2 : 1,
+          borderColor: ouverte ? palette.orange : c.line,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: 9,
+          paddingRight: 3,
+          gap: 8,
+          overflow: 'hidden',
+        }}
+      >
+        <Pressable onPress={() => ouvrirLoupe(true)} accessibilityRole="search" accessibilityLabel={t('g.searchAria')} hitSlop={8}>
+          <Svg width={15} height={15} viewBox="0 0 24 24">
+            <Path d={ICONES.loupe} fill="none" stroke={c.fg} strokeWidth={2} strokeLinecap="round" opacity={0.75} />
+          </Svg>
+        </Pressable>
+        {ouverte && (
+          <TextInput
+            autoFocus
+            value={saisie}
+            onChangeText={setSaisie}
+            onBlur={() => !saisie && ouvrirLoupe(false)}
+            placeholder={t('g.search')}
+            placeholderTextColor={c.dim}
+            returnKeyType="search"
+            accessibilityLabel={t('g.searchAria')}
+            style={{ flex: 1, height: '100%', color: c.fg, fontFamily: polices.body500, fontSize: 14, padding: 0 }}
+          />
+        )}
+        {!!saisie && (
+          <Pressable
+            onPress={() => setSaisie('')}
+            accessibilityRole="button"
+            accessibilityLabel={t('g.clear')}
+            style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.fg, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: c.bg, fontSize: 18, lineHeight: 20 }}>×</Text>
+          </Pressable>
+        )}
+      </Animated.View>
+
+      {/* le sélecteur de tambour (.g-pick) */}
+      {!!drums.length && (
+        <View
+          style={{
+            position: 'absolute',
+            alignSelf: 'center',
+            bottom: bottom + mesures.navH + 118,
+            flexDirection: 'row',
+            gap: 4,
+            padding: 5,
+            borderRadius: 999,
+            backgroundColor: c.bg === '#000000' ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.55)',
+            borderWidth: 1,
+            borderColor: c.line,
+          }}
+        >
+          {[-1, ...drums.map((D) => D.k)].map((k) => {
+            const on = k >= 0 && k === solo;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => entrerSolo(k)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={k < 0 ? t('g.all') : t('g.drum', { n: k + 1 })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: on ? gc : 'transparent' }}
+              >
+                {k >= 0 && <View style={{ width: 12, height: 7, borderRadius: 2, borderWidth: 1.5, borderColor: on ? '#fff' : c.fg, opacity: 0.7 }} />}
+                <Text style={{ fontFamily: polices.monoBold, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase', color: on ? '#fff' : c.fg }}>
+                  {k < 0 ? t('g.all') : String(k + 1).padStart(2, '0')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {/* le panneau du bas : numéro + titre de la photo de face (.g-info) */}
+      {it && (
+        <View
+          accessible
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={`${String(shown + 1).padStart(2, '0')}, ${it.titre}`}
+          style={{
+            position: 'absolute',
+            left: mesures.pad,
+            right: mesures.pad,
+            bottom: infoBas,
+            minHeight: 86,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+            paddingVertical: 12,
+            paddingLeft: 16,
+            paddingRight: 88,
+            borderRadius: 26,
+            backgroundColor: c.cell,
+            borderWidth: 1,
+            borderColor: c.line,
+          }}
+        >
+          <Animated.View style={{ transform: [{ scaleY: numero.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }, { translateY: numero.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -10, 0] }) }] }}>
+            <Svg width={String(Math.max(shown, 0) + 1).padStart(2, '0').length * 44} height={58}>
+              <SvgText x={0} y={50} fontFamily={polices.display} fontSize={56} fill={gc} stroke="#fff" strokeWidth={1.5}>
+                {String(Math.max(shown, 0) + 1).padStart(2, '0')}
+              </SvgText>
+            </Svg>
+          </Animated.View>
+          <Text style={{ flex: 1, fontFamily: polices.display, fontSize: 18, lineHeight: 19, color: c.fg }} numberOfLines={3}>
+            {mots.slice(0, moitie).join(' ')}
+            {'\n'}
+            {mots.slice(moitie).join(' ')}
+          </Text>
+          <Mono style={{ position: 'absolute', right: 18, top: 14, fontSize: 10, color: c.dim }}>
+            {String(Math.max(shown, 0) + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}
+          </Mono>
+        </View>
+      )}
+
+      {/* rien trouvé (.g-empty) */}
+      {vide && (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 30 }]} pointerEvents="box-none">
+          <Text style={{ fontFamily: polices.display, fontSize: 54, lineHeight: 56, color: c.fg, textAlign: 'center' }}>{t('g.empty')}</Text>
+          <Mono style={{ color: c.dim, textAlign: 'center', lineHeight: 18 }}>
+            {query ? t('g.noTitle', { q: query }) + (filtre ? t('g.inCat', { cat: t('cat.' + filtre) }) : '') + '.' : t('g.noCat')}
+          </Mono>
+          <Bouton label={t('g.reset')} ghost onPress={toutAfficher} style={{ marginTop: 10 }} />
+        </View>
+      )}
+
+      {/* le serveur ne répond pas */}
+      {etat === 'erreur' && !captures.length && (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 30 }]}>
+          <Text style={{ fontFamily: polices.display, fontSize: 40, lineHeight: 44, color: c.fg, textAlign: 'center' }}>{t('g.error')}</Text>
+          <Bouton label={t('g.retry')} onPress={recharger} />
+        </View>
+      )}
+
+      <Entete />
+    </View>
+  );
+}
