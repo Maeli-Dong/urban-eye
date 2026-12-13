@@ -23,6 +23,7 @@ ou une commande et la réponse obtenue. Un point coché sans preuve ne compte pa
 ## Limites connues
 
 - La clé est dans l'application (`EXPO_PUBLIC_CLE_API`) : quelqu'un qui démonte l'application peut la lire, et donc créer ou supprimer n'importe quelle capture, pas seulement les siennes. Bonus de l'AMM 19 (supprimer depuis la fiche) : acceptable pour un prototype, pas pour une vraie application, où supprimer serait réservé à l'auteur, reconnu par son compte, et vérifié par le serveur.
+- Depuis le build EAS (AMM 20), cette limite est réelle : `.easignore` (copie de `.gitignore` sans la ligne `.env`) envoie `.env` à la machine d'Expo, et la clé est écrite dans l'application installée. `.env` ne part toujours pas sur GitHub (`git status -u` ne le montre pas). C'est le serveur qui garde le contrôle : il vérifie tout ce qu'il reçoit, même avec la bonne clé (champs, catégorie, coordonnées, type et taille de l'image).
 
 ## Exemples de preuves
 
