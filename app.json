@@ -16,7 +16,7 @@
       }
     },
     "android": {
-      "package": "be.heff.urbaneye.prof",
+      "package": "be.heff.urbaneye.maeli",
       "adaptiveIcon": {
         "backgroundColor": "#FF4610",
         "foregroundImage": "./assets/android-icon-foreground.png",
