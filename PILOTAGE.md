@@ -237,3 +237,29 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Dimanche 13 décembre 2026 - AMM 20 : le build
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- app.json porte la carte d'identité de la classe (slug urban-eye-prof, owner heff-3ti, projectId) ; mon package Android est be.heff.urbaneye.maeli. eas.json existe.
+- .easignore (copie de .gitignore sans la ligne .env) : .env part vers la machine d'Expo, jamais vers GitHub.
+- Premier build Android de production (.aab), versionCode 2, terminé sur expo.dev ; la clé de signature a été créée dans le nuage et reste dans l'organisation heff-3ti.
+- Installée, l'application demande la localisation, affiche la galerie, la carte et toutes les pages, avec le logo, les couleurs et la direction artistique SLAP.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire les exercices de la séance 20 d'AMM : vérifier app.json et eas.json, créer .easignore, lancer le build de production, suivre le build et noter le résultat.
+
+### Problèmes trouvés dans le build
+
+- L'appareil photo est refusé sans que la question soit posée. Cause : dans app.json, le plugin expo-image-picker avait "cameraPermission": false. Sur Android, ce false retire l'autorisation CAMERA de l'application. Dans Expo Go, ça marchait, parce qu'Expo Go a sa propre autorisation caméra. Corrigé : le plugin reçoit maintenant la même phrase que expo-camera, et npx expo config --type introspect montre android.permission.CAMERA. À vérifier dans un nouveau build.
+- La clé de l'envoi : le projet de la classe sur expo.dev définit déjà EXPO_PUBLIC_CLE_API (environnement production), et elle passe devant celle de mon .env. Ce n'est pas ma clé : l'envoi d'une capture depuis le build sera refusé (401) tant que ce n'est pas réglé. Je ne l'ai pas mise dans eas.json, qui va sur GitHub : question posée au professeur.
+- Le défilement de la galerie est lent et en retard sur le doigt (les trois tambours 3D sont recalculés à chaque image).
+- Le changement de page est lent (temps de chargement).
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

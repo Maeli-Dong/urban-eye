@@ -54,7 +54,7 @@
         "expo-image-picker",
         {
           "photosPermission": "SLAP ouvre votre photothèque pour ajouter une capture déjà photographiée.",
-          "cameraPermission": false,
+          "cameraPermission": "SLAP utilise l'appareil photo pour photographier ce que vous repérez en ville.",
           "microphonePermission": false
         }
       ],
