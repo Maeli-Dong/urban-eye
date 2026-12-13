@@ -263,3 +263,32 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Dimanche 13 décembre 2026 (soir) - La remise : fiche personnelle, page d'une capture, CLAUDE.md
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- Ma fiche personnelle :
+  - le champ `hauteur` (nombre entier de 0 à 400 cm, facultatif) est une colonne de la table (serveur/base/fiche-maeli.sql), servi par l'API, demandé à l'envoi (pavé numérique, bouton bloqué hors de 0 à 400) et affiché dans la fiche et la page d'une capture ;
+  - la liste rendue par le serveur arrive par titre, de Z à A ;
+  - la cinquième catégorie `neons` a sa couleur (cyan #19E3D2) et sa forme (éclair) dans theme.js, son filtre « NEO », son bouton à la prise de vue, ses repères sur la carte web, et deux captures dans la base (photos Wikimedia Commons, dans les crédits).
+- Le serveur accepte `neons` et refuse toute autre catégorie (`pochoirs` : 422) et toute hauteur hors de 0 à 400 (401, « abc » : 422). Testé en local : envoi avec hauteur 120 → 201, puis suppression → 204.
+- La page /capture/<id> existe de nouveau (elle avait disparu dans la refonte Slap) : chargement, photo, titre, lieu, GPS, date, catégorie, auteur, hauteur ; id inconnu → « Capture introuvable » et « Retour à la galerie » ; serveur muet → message et « Réessayer ». La fiche a un lien « Ouvrir la page de la capture ».
+- L'application démarre en français (on peut toujours changer la langue dans l'en-tête).
+- CLAUDE.md (lancement, les trois fichiers, backend, règles) et REMISE.md sur le modèle de la page de remise.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire ce qu'il faut pour rendre le devoir d'après la page de remise : il a comparé le projet à la liste « ce qui est attendu », a trouvé ce qui manquait (fiche personnelle, page /capture/<id>, CLAUDE.md, REMISE.md au bon format) et l'a ajouté.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- `hauteur` est facultative : une capture sans hauteur reste acceptée (null), comme la position ; mais une valeur envoyée doit être un entier de 0 à 400.
+- Le tri est fait par le serveur (ORDER BY titre DESC), comme le demande la fiche, pas par l'application.
+- Le build installé ne contient pas encore ces changements : il faudra un nouveau build (après la réponse du prof sur la clé).
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

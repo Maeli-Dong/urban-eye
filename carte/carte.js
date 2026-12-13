@@ -11,6 +11,8 @@ const libelles = {
     enseignes: 'Enseignes & Typo',
     graff: 'Graff & Illus',
     wtf: 'WTF',
+    // ma cinquième catégorie (fiche personnelle)
+    neons: 'Néons',
 };
 
 // 2. La carte, dans <div id="carte">, centrée sur Bruxelles : [latitude, longitude], zoom 13
@@ -66,7 +68,7 @@ const annoncer = (sans) => {
 // BONUS : un bouton par catégorie, sa pastille, son nom et son nombre. Un appui masque ou affiche ses repères.
 // aria-pressed dit son état au lecteur d'écran ; masqué, il est barré et pâli (pas seulement une couleur).
 const construireFiltres = (sans) => {
-    // dans l'ordre de l'application : stickers, enseignes, graff, wtf
+    // dans l'ordre de l'application : stickers, enseignes, graff, wtf, neons
     Object.keys(libelles).filter((categorie) => parCategorie[categorie]).forEach((categorie) => {
         const c = parCategorie[categorie];
         const li = document.createElement('li');

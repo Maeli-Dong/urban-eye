@@ -15,6 +15,7 @@
     --enseignes: #FF7655;
     --graff: #3E1255;
     --wtf: #8C0917;
+    --neons: #19E3D2;
 
     --titre: "Gasoek One", "Archivo", sans-serif;
     --corps: "Archivo", system-ui, sans-serif;
@@ -250,6 +251,15 @@ main {
     clip-path: polygon(50% 0%, 58% 18%, 75% 7%, 74% 27%, 93% 25%, 83% 42%, 100% 50%, 83% 58%, 93% 75%, 74% 73%, 75% 93%, 58% 82%, 50% 100%, 42% 82%, 25% 93%, 26% 73%, 7% 75%, 17% 58%, 0% 50%, 17% 42%, 7% 25%, 26% 27%, 25% 7%, 42% 18%);
 }
 
+/* Néons (ma cinquième catégorie) : cyan, en éclair */
+.repere--neons {
+    --couleur: var(--neons);
+    border-radius: 0;
+    border: 0;
+    clip-path: polygon(60% 0%, 16% 58%, 46% 58%, 38% 100%, 86% 38%, 56% 38%, 66% 0%);
+    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff);
+}
+
 /* Au clavier (Tab), on voit quel repère a le focus */
 .repere:focus-visible {
     outline: 3px solid var(--accent);
@@ -262,6 +272,7 @@ main {
 .pastille--enseignes { --couleur: var(--enseignes); color: #000; border-radius: 4px; }
 .pastille--graff { --couleur: var(--graff); }
 .pastille--wtf { --couleur: var(--wtf); border-radius: 4px; }
+.pastille--neons { --couleur: var(--neons); color: #000; }
 
 /* Bonus : les regroupements, à l'orange SLAP */
 .marker-cluster-small,

@@ -72,10 +72,16 @@ function mettre_en_forme($ligne, $photos)
         'lat'       => $ligne['lat'] === null ? null : (float) $ligne['lat'],
         'lng'       => $ligne['lng'] === null ? null : (float) $ligne['lng'],
         'auteur'    => $ligne['auteur'],
+        // Ma fiche personnelle : la hauteur de la trouvaille, en cm (null si elle n'a pas été notée)
+        'hauteur'   => $ligne['hauteur'] === null ? null : (int) $ligne['hauteur'],
     );
 }
 
-$colonnes = 'id, titre, lieu, prise_le, categorie, image, lat, lng, auteur';
+$colonnes = 'id, titre, lieu, prise_le, categorie, image, lat, lng, auteur, hauteur';
+
+// Les catégories acceptées : les quatre d'Urban Eye, et ma cinquième, neons (fiche personnelle).
+// Les cinquièmes catégories des autres (affiches, pochoirs...) ne sont pas dans la liste : refusées.
+$categories = array('stickers', 'enseignes', 'graff', 'wtf', 'neons');
 
 // Vérifie la clé envoyée dans l'en-tête X-Cle. Sans elle, ou fausse : 401, et rien d'autre ne se passe.
 // hash_equals compare en temps constant : la durée de la réponse ne trahit pas les premières lettres justes.
@@ -119,13 +125,22 @@ if ($methode === 'POST') {
     $lieu      = champ($corps, 'lieu');
     $lat       = isset($corps['lat']) ? $corps['lat'] : null;
     $lng       = isset($corps['lng']) ? $corps['lng'] : null;
+    $hauteur   = isset($corps['hauteur']) ? $corps['hauteur'] : null;
 
     if ($titre === '' || mb_strlen($titre) > 200) {
         repondre(array('erreur' => 'titre : obligatoire, 200 caractères au plus'), 422);
     }
-    // Une liste blanche : seules ces quatre valeurs entrent dans la base
-    if (!in_array($categorie, array('stickers', 'enseignes', 'graff', 'wtf'), true)) {
-        repondre(array('erreur' => 'categorie : stickers, enseignes, graff ou wtf'), 422);
+    // Une liste blanche : seules ces cinq valeurs entrent dans la base
+    if (!in_array($categorie, $categories, true)) {
+        repondre(array('erreur' => 'categorie : stickers, enseignes, graff, wtf ou neons'), 422);
+    }
+    // La hauteur est facultative, mais si elle vient : un nombre entier de 0 à 400 (cm)
+    if ($hauteur === '' || $hauteur === null) {
+        $hauteur = null;
+    } elseif (filter_var($hauteur, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 400))) === false) {
+        repondre(array('erreur' => 'hauteur : un nombre entier de 0 à 400 (cm)'), 422);
+    } else {
+        $hauteur = (int) $hauteur;
     }
     if (mb_strlen($lieu) > 200) {
         repondre(array('erreur' => 'lieu : 200 caractères au plus'), 422);
@@ -177,8 +192,8 @@ if ($methode === 'POST') {
     // 3e. La ligne, par une requête préparée. La date est celle du jour, l'auteur celui de identifiants.php.
     try {
         $requete = $pdo->prepare(
-            'INSERT INTO captures (titre, lieu, prise_le, categorie, image, lat, lng, auteur)
-             VALUES (:titre, :lieu, CURDATE(), :categorie, :image, :lat, :lng, :auteur)'
+            'INSERT INTO captures (titre, lieu, prise_le, categorie, image, lat, lng, auteur, hauteur)
+             VALUES (:titre, :lieu, CURDATE(), :categorie, :image, :lat, :lng, :auteur, :hauteur)'
         );
         $requete->execute(array(
             'titre'     => $titre,
@@ -188,6 +203,7 @@ if ($methode === 'POST') {
             'lat'       => $lat,
             'lng'       => $lng,
             'auteur'    => $auteur,
+            'hauteur'   => $hauteur,
         ));
     } catch (PDOException $e) {
         // La ligne n'est pas créée : la photo ne doit pas rester seule sur le disque
@@ -258,8 +274,8 @@ if ($categorie !== '') {
     $valeurs['categorie'] = $categorie;
 }
 
-// Les plus récentes d'abord
-$requete = $pdo->prepare("SELECT $colonnes FROM captures $condition ORDER BY prise_le DESC, id DESC");
+// Ma fiche personnelle : la liste arrive triée par titre, de Z à A
+$requete = $pdo->prepare("SELECT $colonnes FROM captures $condition ORDER BY titre DESC, id DESC");
 $requete->execute($valeurs);
 
 $captures = array();

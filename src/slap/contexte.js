@@ -12,7 +12,7 @@ import { ecrire, lire } from './stockage';
 const Contexte = createContext(null);
 
 export function SlapProvider({ children }) {
-  const [lang, setLangEtat] = useState(() => lire('slap-lang', 'en'));
+  const [lang, setLangEtat] = useState(() => lire('slap-lang', 'fr'));
   const [mode, setModeEtat] = useState(() => lire('slap-mode', 'dark'));
   const [vibrations, setVibrationsEtat] = useState(() => lire('slap-haptics', true));
   const [boards, setBoards] = useState(() => lire('slap-boards', { m1: [], m2: [], m3: [] }));

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { supprimerCapture } from '../api';
 import { useSlap } from '../slap/contexte';
 import { lireDate, reference } from '../slap/donnees';
@@ -13,7 +14,7 @@ import Forme from './Forme';
 import { Bouton, ICONES, Icone, Mono } from './ui';
 
 // La famille → le moodboard où « + Moodboard » range la capture
-export const BOARD_DE = { enseignes: 'm1', stickers: 'm2', graff: 'm2', wtf: 'm3' };
+export const BOARD_DE = { enseignes: 'm1', stickers: 'm2', graff: 'm2', wtf: 'm3', neons: 'm1' };
 
 export function Meta({ lignes }) {
   return (
@@ -139,8 +140,18 @@ export default function Fiche() {
                   ['GPS', gps],
                   [t('m.date'), d.toLocaleDateString(locale)],
                   [t('m.by'), item.auteur],
+                  [t('m.height'), item.hauteur === null || item.hauteur === undefined ? '—' : item.hauteur + ' cm'],
                 ]}
               />
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  fermerFiche();
+                  router.push(`/capture/${item.id}`);
+                }}
+              >
+                <Mono style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('cap.open')}</Mono>
+              </Pressable>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
                 <Bouton label="+ Moodboard" clair onPress={moodboard} style={{ flex: 1.3 }} />
                 <Bouton label={t('sheet.go')} ghost clair onPress={allerLa} style={{ flex: 1 }} />

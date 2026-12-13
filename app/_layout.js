@@ -34,6 +34,7 @@ function Cadre() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="nouvelle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="credits" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="capture/[id]" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <Fiche />
       <Wipe />

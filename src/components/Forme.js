@@ -18,6 +18,7 @@ export const SHAPES = {
   square: 'M28 12H72Q88 12 88 28V72Q88 88 72 88H28Q12 88 12 72V28Q12 12 28 12Z',
   splat: 'M50 6l9 19 20-11-5 22 21 5-18 12 14 17-22-2 1 22-16-15-13 18-5-21-20 8 8-20-20-7 20-10-13-17 22 3z',
   burst,
+  eclair: 'M60 4L16 58H46L38 96L86 38H56L66 4Z',
 };
 
 // L'étoile du bouton Shoot

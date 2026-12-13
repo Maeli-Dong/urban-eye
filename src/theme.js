@@ -50,8 +50,10 @@ export const CATS = {
   enseignes: { id: 'enseignes', short: 'TYP', color: '#FF7655', shape: 'square' },
   graff: { id: 'graff', short: 'GRF', color: '#3E1255', shape: 'splat' },
   wtf: { id: 'wtf', short: 'WTF', color: '#8C0917', shape: 'burst' },
+  // Ma cinquième catégorie (fiche personnelle) : les néons, cyan électrique, en éclair
+  neons: { id: 'neons', short: 'NEO', color: '#19E3D2', shape: 'eclair' },
 };
-export const CAT_ORDER = ['stickers', 'enseignes', 'graff', 'wtf'];
+export const CAT_ORDER = ['stickers', 'enseignes', 'graff', 'wtf', 'neons'];
 
 // ==========================================
 // LES POLICES (noms tels que useFonts les charge, dans app/_layout.js)

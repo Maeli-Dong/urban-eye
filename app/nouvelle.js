@@ -42,6 +42,9 @@ export default function Capture() {
 
   const [titre, setTitre] = useState('');
   const [lieu, setLieu] = useState('');
+  // Ma fiche personnelle : la hauteur de la trouvaille, en cm (0 à 400, facultative)
+  const [hauteur, setHauteur] = useState('');
+  const hauteurValide = hauteur === '' || (Number(hauteur) >= 0 && Number(hauteur) <= 400);
   const [etatEnvoi, setEtatEnvoi] = useState('attente');
   const [message, setMessage] = useState('');
 
@@ -112,7 +115,7 @@ export default function Capture() {
   const slapIt = async () => {
     setEtatEnvoi('envoi');
     try {
-      await envoyerCapture({ titre: titre.trim() || t('cam.new'), categorie, lieu: lieu.trim(), photo, position });
+      await envoyerCapture({ titre: titre.trim() || t('cam.new'), categorie, lieu: lieu.trim(), hauteur, photo, position });
       const liste = await recharger();
       const serie = liste ? statistiques(liste).serie : 1;
       toast(t('toast.slap', { cat: t('cat.' + categorie), n: serie }));
@@ -283,6 +286,22 @@ export default function Capture() {
                     style={{ fontFamily: polices.body, fontSize: 14, color: '#fff', padding: 0, marginTop: 2 }}
                   />
                 </View>
+                {/* ma fiche personnelle : la hauteur, un nombre entier de 0 à 400 cm */}
+                <View style={champ}>
+                  <Mono style={{ fontSize: 9, color: hauteurValide ? 'rgba(255,255,255,0.7)' : '#fff' }}>
+                    {hauteurValide ? t('cam.height') : t('cam.heightBad')}
+                  </Mono>
+                  <TextInput
+                    value={hauteur}
+                    onChangeText={(v) => setHauteur(v.replace(/[^0-9]/g, '').slice(0, 3))}
+                    placeholder="0 – 400"
+                    placeholderTextColor="rgba(255,255,255,0.55)"
+                    keyboardType="number-pad"
+                    maxLength={3}
+                    accessibilityLabel={t('cam.height')}
+                    style={{ fontFamily: polices.body, fontSize: 14, color: '#fff', padding: 0, marginTop: 2 }}
+                  />
+                </View>
               </View>
             </Animated.View>
 
@@ -318,7 +337,7 @@ export default function Capture() {
               <Bouton
                 label={etatEnvoi === 'envoi' ? t('cam.sending') : t('cam.slapIt')}
                 onPress={slapIt}
-                disabled={etatEnvoi === 'envoi' || etatPosition === 'recherche'}
+                disabled={etatEnvoi === 'envoi' || etatPosition === 'recherche' || !hauteurValide}
                 style={{ flex: 1.6 }}
               />
             </View>

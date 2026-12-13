@@ -62,7 +62,7 @@ const BADGES = [
 export const statistiques = (captures, aujourdhui = new Date()) => {
   const dates = captures.map((c) => lireDate(c.date));
   const jours = new Set(dates.map(cleJour));
-  const split = { stickers: 0, enseignes: 0, graff: 0, wtf: 0 };
+  const split = { stickers: 0, enseignes: 0, graff: 0, wtf: 0, neons: 0 };
   captures.forEach((c) => {
     if (split[c.categorie] !== undefined) split[c.categorie]++;
   });
