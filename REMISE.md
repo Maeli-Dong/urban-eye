@@ -20,7 +20,7 @@ Adresse : https://maeli.techniques-graphiques.be/carte/
 
 Android (test interne Google Play) ou iPhone (TestFlight) : Android, test interne Google Play
 
-Lien : (à compléter : le lien « Rejoindre sur le Web » de l'onglet Testeurs du test interne)
+Lien : https://play.google.com/apps/internaltest/4701489009720957819
 
 - Build de production (.aab) n° 2 (versionCode), du 13 décembre 2026 : https://expo.dev/accounts/heff-3ti/projects/urban-eye-prof/builds/ccbd09e8-f1fc-4496-8afb-8ef2e6a6e27f
 - Ce qui marche dans le build : la demande de localisation (acceptée), la galerie s'affiche, la carte fonctionne, toutes les pages s'affichent correctement, le logo, les couleurs et la direction artistique SLAP sont bien affichés.
