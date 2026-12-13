@@ -86,7 +86,7 @@ body {
     line-height: 0.85;
 }
 
-.entete__intro {
+.entete__sous-titre {
     margin: 22px 0 0;
     color: var(--texte-doux);
 }
@@ -292,4 +292,9 @@ main {
     .leaflet-fade-anim .leaflet-popup {
         transition: none !important;
     }
+}
+
+/* Pas de message : pas de ligne vide (comme dans le kit) */
+.message:empty {
+    display: none;
 }

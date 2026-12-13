@@ -228,7 +228,7 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 
 ### Ce que j'ai corrigé ou refusé, et pourquoi
 
-- Le kit téléchargé (seance19-kit.zip) était celui de la séance 19 d'AMM, sans dossier carte/ : la page a été écrite à partir de l'énoncé (index.html, carte.css, carte.js, exemple/captures-exemple.json), avec les couleurs de SLAP au lieu de celles du kit.
+- Le premier kit téléchargé était celui d'AMM (sans carte/) : la page a d'abord été écrite d'après l'énoncé, puis alignée sur le vrai kit NT 19 (ses 9 captures d'exemple et leurs photos, ses noms de classes), avec les couleurs de SLAP au lieu de celles du kit.
 - Les empreintes integrity de markercluster ont été calculées sur les fichiers d'unpkg (même méthode que celle qui redonne l'empreinte de Leaflet donnée dans l'énoncé).
 - Pastilles Stickers et Enseignes : encre noire (contraste, voir la séance 20 d'AMM).
 - Les tests ont été faits sur mon serveur local : le serveur en ligne avait répondu 429 (trop de requêtes) pendant un test précédent.
