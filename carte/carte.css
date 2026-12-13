@@ -1,0 +1,295 @@
+/* SLAP : la carte web des captures.
+   Les couleurs, les formes et les polices sont celles de l'application (src/theme.js). */
+
+:root {
+    /* L'interface : le mode nuit de SLAP */
+    --fond: #000000;
+    --surface: #161616;
+    --texte: #FFFFFF;
+    --texte-doux: rgb(255 255 255 / 0.62);
+    --ligne: rgb(255 255 255 / 0.18);
+    --accent: #FF4610;
+
+    /* Les quatre catégories : les mêmes que dans theme.js */
+    --stickers: #FF4610;
+    --enseignes: #FF7655;
+    --graff: #3E1255;
+    --wtf: #8C0917;
+
+    --titre: "Gasoek One", "Archivo", sans-serif;
+    --corps: "Archivo", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --rayon: 30px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--corps);
+    font-size: 1rem;
+    line-height: 1.45;
+}
+
+/* Le lien d'évitement : invisible, sauf quand il a le focus (Tab) */
+.evitement {
+    position: absolute;
+    left: 14px;
+    top: -60px;
+    z-index: 2000;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #000;
+    font-weight: 800;
+}
+
+.evitement:focus {
+    top: 14px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* ---------- En-tête ---------- */
+.entete {
+    padding: 24px 14px 18px;
+}
+
+.entete__marque,
+.message,
+.pied {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.entete__marque {
+    margin: 0;
+    color: var(--accent);
+}
+
+.entete__titre {
+    margin: 0;
+    font-family: var(--titre);
+    font-weight: 400;
+    font-size: clamp(4.4rem, 22vw, 10rem);
+    line-height: 0.85;
+}
+
+.entete__intro {
+    margin: 22px 0 0;
+    color: var(--texte-doux);
+}
+
+main {
+    padding: 0 14px;
+}
+
+/* ---------- Bonus : les filtres, qui servent de légende ---------- */
+.filtres__liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.filtre {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px 8px 10px;
+    border: 1px solid var(--ligne);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--texte);
+    font: 700 0.75rem var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.filtre__nombre {
+    color: var(--texte-doux);
+}
+
+/* Masqué : barré ET pâli, pas seulement une couleur qui change */
+.filtre[aria-pressed="false"] {
+    opacity: 0.5;
+    text-decoration: line-through;
+}
+
+.message {
+    min-height: 1.5em;
+    margin: 0 0 10px;
+    color: var(--texte-doux);
+}
+
+/* Leaflet a besoin d'une hauteur : sans elle, la carte mesure 0 pixel et rien ne s'affiche */
+.carte {
+    height: 80vh;
+    min-height: 320px;
+    border-radius: var(--rayon);
+    overflow: hidden;
+    background: #050505;
+}
+
+.pied {
+    padding: 24px 14px 30px;
+    color: var(--texte-doux);
+}
+
+/* ---------- Les bulles ---------- */
+.leaflet-popup-content-wrapper {
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--texte);
+}
+
+.leaflet-popup-tip {
+    background: var(--surface);
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--texte);
+}
+
+.leaflet-container {
+    font-family: var(--corps);
+}
+
+.bulle {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    width: 160px;
+}
+
+.bulle__image {
+    display: block;
+    width: 160px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #000;
+}
+
+.bulle__legende {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+}
+
+.bulle__titre {
+    font-family: var(--titre);
+    font-weight: 400;
+    font-size: 1.125rem;
+    line-height: 1.05;
+}
+
+.bulle__lieu {
+    color: var(--texte-doux);
+    font-size: 0.8125rem;
+}
+
+/* La pastille de la catégorie : sa couleur, sa forme, et un contour blanc « sticker » */
+.pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--couleur, var(--accent));
+    border: 1.5px solid #fff;
+    color: #fff;
+    font: 800 0.6875rem var(--corps);
+    text-transform: uppercase;
+}
+
+/* Le fond de carte : sombre, les couleurs inversées puis remises dans le bon sens.
+   Le filtre touche les tuiles, pas les repères ni les bulles */
+.leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(0.85) contrast(1.1);
+}
+
+/* Les repères : la forme et la couleur de leur catégorie (forme : celle de theme.js),
+   avec le contour blanc « découpe sticker » de la charte */
+.repere {
+    background: var(--couleur, var(--accent));
+    border: 2px solid var(--texte);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.repere--stickers { --couleur: var(--stickers); }
+.repere--enseignes { --couleur: var(--enseignes); border-radius: 4px; }
+/* Graff : l'éclat, WTF : l'explosion. Un clip-path découpe la forme ; le contour blanc vient de l'ombre */
+.repere--graff {
+    --couleur: var(--graff);
+    border-radius: 0;
+    border: 0;
+    clip-path: polygon(50% 0%, 61% 22%, 85% 12%, 78% 38%, 100% 45%, 80% 60%, 92% 85%, 66% 80%, 62% 100%, 47% 84%, 30% 100%, 26% 78%, 4% 86%, 14% 62%, 0% 50%, 20% 38%, 10% 15%, 36% 22%);
+    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff);
+}
+.repere--wtf {
+    --couleur: var(--wtf);
+    border-radius: 0;
+    border: 0;
+    clip-path: polygon(50% 0%, 58% 18%, 75% 7%, 74% 27%, 93% 25%, 83% 42%, 100% 50%, 83% 58%, 93% 75%, 74% 73%, 75% 93%, 58% 82%, 50% 100%, 42% 82%, 25% 93%, 26% 73%, 7% 75%, 17% 58%, 0% 50%, 17% 42%, 7% 25%, 26% 27%, 25% 7%, 42% 18%);
+}
+
+/* Au clavier (Tab), on voit quel repère a le focus */
+.repere:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* Les pastilles des bulles : les mêmes couleurs */
+/* Encre noire sur l'orange et le corail : le blanc n'y atteint que 3,4:1 et 2,6:1 (séance 18) */
+.pastille--stickers { --couleur: var(--stickers); color: #000; }
+.pastille--enseignes { --couleur: var(--enseignes); color: #000; border-radius: 4px; }
+.pastille--graff { --couleur: var(--graff); }
+.pastille--wtf { --couleur: var(--wtf); border-radius: 4px; }
+
+/* Bonus : les regroupements, à l'orange SLAP */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+    background: rgb(255 70 16 / 0.35);
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+    background: var(--accent);
+    border: 2px solid #fff;
+    color: #000;
+    font: 800 0.75rem var(--corps);
+}
+
+@media (min-width: 900px) {
+    .entete,
+    main {
+        padding-left: 22px;
+        padding-right: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaflet-zoom-anim .leaflet-zoom-animated,
+    .leaflet-fade-anim .leaflet-popup {
+        transition: none !important;
+    }
+}

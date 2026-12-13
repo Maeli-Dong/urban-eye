@@ -208,3 +208,32 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Mardi 8 décembre 2026 (matin) - La carte web
+
+### Ce que ma carte fait à la fin de la séance
+
+- carte/ : une page web (Leaflet 1.9.4, version épinglée avec integrity) qui lit mon api.php en ligne et pose un repère par capture qui a une position. La carte se cadre seule sur tous les repères (fitBounds).
+- Les captures sans position (lat à null) ne sont pas placées : le message les compte (« 2 capture(s) sans position, absente(s) de la carte. »). Serveur injoignable : une phrase d'erreur à la place d'une carte vide.
+- Chaque bulle montre la photo, le titre, la pastille de la catégorie, le lieu et la date. Tout texte reçu passe par echapper() avant d'entrer dans le HTML.
+- Les repères ont la forme et la couleur de leur famille SLAP : rond orange (Stickers), carré corail (Enseignes), éclat violet (Graff), explosion bordeaux (WTF). Fond de carte sombre et gris, polices de la charte.
+- Bonus : un bouton par catégorie au-dessus de la carte (pastille, nom, nombre) masque ou affiche ses repères ; aria-pressed donne l'état, un bouton masqué est barré et pâli, le nombre affiché est annoncé (role="status").
+- Bonus : les repères proches se regroupent (Leaflet.markercluster 1.5.3) en une pastille orange numérotée qui s'ouvre au zoom.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Faire les exercices 1 à 5 et les bonus de la séance 19 de NT.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- Le kit téléchargé (seance19-kit.zip) était celui de la séance 19 d'AMM, sans dossier carte/ : la page a été écrite à partir de l'énoncé (index.html, carte.css, carte.js, exemple/captures-exemple.json), avec les couleurs de SLAP au lieu de celles du kit.
+- Les empreintes integrity de markercluster ont été calculées sur les fichiers d'unpkg (même méthode que celle qui redonne l'empreinte de Leaflet donnée dans l'énoncé).
+- Pastilles Stickers et Enseignes : encre noire (contraste, voir la séance 20 d'AMM).
+- Les tests ont été faits sur mon serveur local : le serveur en ligne avait répondu 429 (trop de requêtes) pendant un test précédent.
+- MapLibre (bonus « carte recolorée ») n'est pas fait.
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

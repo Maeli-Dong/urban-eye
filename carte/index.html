@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <title>SLAP — la carte des captures</title>
+    <meta name="description" content="Toutes les captures de SLAP sur la carte de Bruxelles : stickers, enseignes, graffs et trucs WTF.">
+
+    <!-- Les polices de la charte SLAP : Gasoek One (titres), Archivo (texte), JetBrains Mono (données) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Gasoek+One&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- Exercice 1 : la feuille de style de Leaflet, juste avant carte.css -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+    <!-- Bonus : les regroupements de repères proches (Leaflet.markercluster), et leurs deux feuilles de style -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+          integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+          integrity="sha256-YSWCMtmNZNwqex4CEw1nQhvFub2lmU7vcCKP+XVwwXA=" crossorigin="">
+
+    <link rel="stylesheet" href="carte.css">
+</head>
+<body>
+    <a class="evitement" href="#carte">Aller à la carte</a>
+
+    <header class="entete">
+        <p class="entete__marque">SLAP</p>
+        <h1 class="entete__titre">Spots</h1>
+        <p class="entete__intro">Chaque capture de l'application, là où elle a été prise.</p>
+    </header>
+
+    <main>
+        <!-- Bonus : un bouton par catégorie, qui sert aussi de légende -->
+        <nav class="filtres" aria-label="Catégories affichées sur la carte">
+            <ul class="filtres__liste" id="filtres"></ul>
+        </nav>
+
+        <!-- Le message : chargement, erreur, captures sans position. Un lecteur d'écran l'annonce dès qu'il change -->
+        <p class="message" id="message" role="status"></p>
+
+        <div class="carte" id="carte" tabindex="0" aria-label="Carte de Bruxelles, avec un repère par capture"></div>
+    </main>
+
+    <footer class="pied">
+        <p>© 2026 Dong Maeli — SLAP, archive de rue</p>
+    </footer>
+
+    <!-- Exercice 1 : le script de Leaflet, juste avant carte.js -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
+            integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin=""></script>
+    <script src="carte.js"></script>
+</body>
+</html>
