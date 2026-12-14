@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, Image as SvgImage, Path, Pattern, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { useSlap } from '../../src/slap/contexte';
+import { useEcranPret, useSlap } from '../../src/slap/contexte';
 import { grouperSpots, lireDate } from '../../src/slap/donnees';
 import { CATS, mesures, palette, polices } from '../../src/theme';
 import Entete from '../../src/components/Entete';
@@ -66,6 +66,7 @@ function Grille() {
 
 export default function Spots() {
   const { c, t, locale, captures, ouvrirFiche, buzz } = useSlap();
+  useEcranPret('spots');
   const { top, bottom } = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const g = useMemo(() => grouperSpots(captures), [captures]);

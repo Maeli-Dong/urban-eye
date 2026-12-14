@@ -117,31 +117,37 @@ const maxGroupe = (cles) => {
 
 // Les badges : une règle chacun, calculée sur mes slaps (et, pour certains, toute l'archive)
 const BADGES = [
-  { id: 'b1', color: 'orange', valeur: (s) => s.total, but: 1 },
-  { id: 'b2', color: 'coral', valeur: (s) => s.meilleure, but: 7, jours: true },
-  { id: 'b3', color: 'violet', valeur: (s) => s.split.neons, but: 5 },
-  { id: 'b4', color: 'brun', valeur: (s) => s.split.stickers, but: 15 },
-  { id: 'b5', color: 'bordeaux', valeur: (s) => s.marolles, but: 3 },
-  { id: 'b6', color: 'ink', valeur: (s) => s.split.wtf, but: 100 },
+  { id: 'b1', color: 'orange', valeur: (s) => s.total, but: 1, niveau: 1 },
+  { id: 'b2', color: 'coral', valeur: (s) => s.meilleure, but: 7, jours: true, niveau: 3 },
+  { id: 'b3', color: 'violet', valeur: (s) => s.split.neons, but: 5, niveau: 2 },
+  { id: 'b4', color: 'brun', valeur: (s) => s.split.stickers, but: 15, niveau: 3 },
+  { id: 'b5', color: 'bordeaux', valeur: (s) => s.marolles, but: 3, niveau: 2 },
+  { id: 'b6', color: 'ink', valeur: (s) => s.split.wtf, but: 100, niveau: 4 },
   // Collectionneur : au moins un slap dans chacune des 5 familles
-  { id: 'b7', color: 'orange', valeur: (s) => Object.values(s.split).filter((n) => n > 0).length, but: 5 },
+  { id: 'b7', color: 'orange', valeur: (s) => Object.values(s.split).filter((n) => n > 0).length, but: 5, niveau: 2 },
   // Oiseau de nuit : un slap pris après 22 h (ou avant 5 h) — l'heure est gardée par le téléphone à l'envoi
-  { id: 'b8', color: 'violet', valeur: (s) => s.nuit, but: 1, jours: true },
+  { id: 'b8', color: 'violet', valeur: (s) => s.nuit, but: 1, jours: true, niveau: 1 },
   // Grimpeur : un slap à plus de 300 cm de hauteur (ma fiche personnelle)
-  { id: 'b9', color: 'coral', valeur: (s) => s.hauts, but: 1, jours: true },
+  { id: 'b9', color: 'coral', valeur: (s) => s.hauts, but: 1, jours: true, niveau: 1 },
   // Explorateur : des slaps dans 5 communes de Bruxelles (d'après le GPS)
-  { id: 'b10', color: 'brun', valeur: (s) => s.communes, but: 5 },
+  { id: 'b10', color: 'brun', valeur: (s) => s.communes, but: 5, niveau: 3 },
   // Fidèle : 3 slaps au même spot
-  { id: 'b11', color: 'bordeaux', valeur: (s) => s.fidele, but: 3 },
+  { id: 'b11', color: 'bordeaux', valeur: (s) => s.fidele, but: 3, niveau: 1 },
   // Arc-en-ciel : 5 teintes dominantes différentes (les couleurs relevées par le serveur)
-  { id: 'b12', color: 'ink', valeur: (s) => s.teintes, but: 5, jours: true },
+  { id: 'b12', color: 'ink', valeur: (s) => s.teintes, but: 5, jours: true, niveau: 3 },
   // Chasse du week-end : 10 slaps en un même week-end
-  { id: 'b13', color: 'orange', valeur: (s) => s.weekend, but: 10 },
+  { id: 'b13', color: 'orange', valeur: (s) => s.weekend, but: 10, niveau: 4 },
   // Moodboarder : 3 moodboards créés
-  { id: 'b14', color: 'violet', valeur: (s) => s.boardsCrees, but: 3, jours: true },
+  { id: 'b14', color: 'violet', valeur: (s) => s.boardsCrees, but: 3, jours: true, niveau: 2 },
   // Premier de Bruxelles : le tout premier slap d'un spot (personne n'y avait slappé avant)
-  { id: 'b15', color: 'coral', valeur: (s) => s.premiers, but: 1, jours: true },
+  { id: 'b15', color: 'coral', valeur: (s) => s.premiers, but: 1, jours: true, niveau: 1 },
 ];
+
+// Les niveaux des badges, du plus facile au plus dur (Concept les range ainsi)
+export const NIVEAUX = [1, 2, 3, 4];
+
+// Mon rang de chasseur : il monte avec le nombre de badges gagnés (sur 15)
+export const rang = (nbBadges) => (nbBadges >= 13 ? 4 : nbBadges >= 8 ? 3 : nbBadges >= 4 ? 2 : 1);
 
 // extra (facultatif) : toutes = toute l'archive, boardsCrees = moodboards que j'ai créés,
 // heures = { id: 'HH:MM' } gardées par le téléphone à l'envoi

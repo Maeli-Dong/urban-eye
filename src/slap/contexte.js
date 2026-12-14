@@ -2,6 +2,7 @@
 // La langue, le mode jour/nuit, les vibrations, les captures de la base,
 // la fiche ouverte, le petit message (toast) et la transition entre onglets.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { lireCaptures } from '../api';
 import { modes } from '../theme';
@@ -36,6 +37,8 @@ export function SlapProvider({ children }) {
   const [fiche, setFiche] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const [wipeDe, setWipeDe] = useState(null);
+  // Le dernier écran qui s'est affiché : la transition attend lui avant de repartir
+  const [ecranPret, setEcranPret] = useState(null);
   // La famille demandée par la page Concept, que la galerie applique en arrivant
   const [filtreDemande, setFiltreDemande] = useState(null);
   // La dernière position connue, pour la pastille GPS de l'en-tête
@@ -105,6 +108,8 @@ export function SlapProvider({ children }) {
       toast: (html) => setToastMsg({ html, cle: Date.now() }),
       wipeDe,
       wipe: (route) => setWipeDe({ route, cle: Date.now() }),
+      ecranPret,
+      signalerPret: (route) => setEcranPret({ route, a: Date.now() }),
       filtreDemande,
       setFiltreDemande,
       gps,
@@ -148,10 +153,24 @@ export function SlapProvider({ children }) {
         ecrire('slap-boards-v2', liste);
       },
     }),
-    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, filtreDemande, gps, boards, avatarId, heures]
+    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, ecranPret, filtreDemande, gps, boards, avatarId, heures]
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 
 export const useSlap = () => useContext(Contexte);
+
+// Chaque onglet l'appelle : « je suis affiché ». La carte de couleur (Wipe) reste devant jusque-là :
+// on ne voit plus l'ancienne page pendant que la nouvelle se prépare (Concept est longue à construire).
+export function useEcranPret(route) {
+  const { signalerPret } = useContext(Contexte);
+  useFocusEffect(
+    useCallback(() => {
+      // une image plus tard : la page est vraiment dessinée
+      const id = requestAnimationFrame(() => signalerPret(route));
+      return () => cancelAnimationFrame(id);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [route])
+  );
+}

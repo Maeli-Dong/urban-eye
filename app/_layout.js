@@ -35,6 +35,7 @@ function Cadre() {
         <Stack.Screen name="nouvelle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="credits" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="capture/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="collection/[id]" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
       <Fiche />
       <Wipe />

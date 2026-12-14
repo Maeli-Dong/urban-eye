@@ -38,7 +38,7 @@ export function EtiquetteFamille({ cat, t }) {
 }
 
 export default function Fiche() {
-  const { fiche, fermerFiche, t, locale, toast, buzz, retirer, boards, nomBoard, ajouterBoard, creerBoard, avatarId, choisirAvatar } = useSlap();
+  const { fiche, fermerFiche, t, locale, toast, buzz, retirer, boards, nomBoard, ajouterBoard, retirerDuBoard, creerBoard, avatarId, choisirAvatar } = useSlap();
   const { bottom } = useSafeAreaInsets();
   const H = Dimensions.get('window').height;
   const p = useRef(new Animated.Value(0)).current;
@@ -77,6 +77,13 @@ export default function Fiche() {
 
   // + Moodboard : dans un de mes moodboards, ou dans un nouveau que je nomme
   const ajouterA = (b) => {
+    // déjà dedans : le toucher l'en retire
+    if (b.ids.includes(item.id)) {
+      retirerDuBoard(b.id, item.id);
+      buzz();
+      toast(t('toast.boardOut', { b: nomBoard(b) }));
+      return;
+    }
     const ok = ajouterBoard(b.id, item.id);
     buzz();
     toast(t(ok ? 'toast.board' : 'toast.boardAlready', { b: nomBoard(b) }));
@@ -205,7 +212,7 @@ export default function Fiche() {
                         <Text style={{ fontFamily: polices.body700, fontSize: 15, color: '#000', flex: 1 }} numberOfLines={1}>
                           {nomBoard(b)}
                         </Text>
-                        <Mono style={{ fontSize: 10, color: deja ? '#000' : '#FF4610' }}>{deja ? '✓ ' + t('board.refs', { n: b.ids.length }) : '+ ' + t('board.refs', { n: b.ids.length })}</Mono>
+                        <Mono style={{ fontSize: 10, color: deja ? '#000' : '#FF4610' }}>{deja ? '✓ ' + t('board.refs', { n: b.ids.length }) + ' — ' + t('board.tapOut') : '+ ' + t('board.refs', { n: b.ids.length })}</Mono>
                       </Pressable>
                     );
                   })}

@@ -1,15 +1,15 @@
 // PROFIL : on feuillette le fichier des profils avant de tomber sur le sien (« FIND »),
 // puis les chiffres montent : slaps, jours de série, spots, badges — calculés sur MES slaps
-// (les captures dont je suis l'auteur). Ta récolte, tes slaps (photo de profil, supprimer),
+// (les captures dont je suis l'auteur). Ta récolte, le lien vers tes slaps et vers chaque moodboard
+// (une galerie en tambours : app/collection/[id].js),
 // tes moodboards, et les réglages :
 // langue, mode jour / nuit, vibrations, crédits des photos.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
-import { supprimerCapture } from '../../src/api';
-import { useSlap } from '../../src/slap/contexte';
-import { statistiques } from '../../src/slap/donnees';
+import { useEcranPret, useSlap } from '../../src/slap/contexte';
+import { rang, statistiques } from '../../src/slap/donnees';
 import { LANGS } from '../../src/slap/i18n';
 import { CAT_ORDER, CATS, mesures, palette, polices } from '../../src/theme';
 import Entete from '../../src/components/Entete';
@@ -68,8 +68,38 @@ function FicheProfil({ p, c, t, me, match }) {
   );
 }
 
+// Une ligne-lien : trois photos en éventail, le nom, le nombre ; elle ouvre la galerie de la collection
+function Collection({ titre, items, vide, onPress, c, t, grand = false }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${titre}, ${t('board.refs', { n: items.length })}`}
+      style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 14, padding: grand ? 18 : 10, borderRadius: grand ? mesures.r : 22, backgroundColor: grand ? c.cell : c.cell2, borderWidth: grand ? 1 : 0, borderColor: c.line }}
+    >
+      <View style={{ width: grand ? 120 : 98, height: grand ? 96 : 76 }}>
+        {items.slice(0, 3).map((it, k) => (
+          <Image
+            key={it.id}
+            source={it.miniature}
+            style={{ position: 'absolute', top: 0, left: k * (grand ? 26 : 20), width: grand ? 68 : 56, height: grand ? 90 : 72, borderRadius: 12, borderWidth: 3, borderColor: '#fff', transform: [{ rotate: `${(k - 1) * 8}deg` }] }}
+          />
+        ))}
+        {!items.length && <View style={{ width: grand ? 68 : 56, height: grand ? 90 : 72, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: c.line }} />}
+      </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={{ fontFamily: polices.display, fontSize: grand ? 28 : 19, lineHeight: grand ? 30 : 21, color: c.fg }}>{titre}</Text>
+        <Mono style={{ fontSize: 9.5, color: c.dim }}>{items.length ? t('board.refs', { n: items.length }) : vide}</Mono>
+      </View>
+      <Mono gras style={{ color: palette.orange, fontSize: 16 }}>
+        ↗
+      </Mono>
+    </Pressable>
+  );
+}
+
 export default function Profil() {
-  const { extraBadges, c, t, captures, mesSlaps, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, nomBoard, retirerDuBoard, buzz, ouvrirFiche, retirer, toast, avatarId, choisirAvatar } = useSlap();
+  const { extraBadges, c, t, captures, mesSlaps, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, nomBoard, buzz, toast, avatarId, choisirAvatar } = useSlap();
   const { top, bottom } = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   // Tous les chiffres viennent de MES slaps : leur nombre, la série, les spots, la récolte, les badges
@@ -77,6 +107,7 @@ export default function Profil() {
   // Ma photo de profil : le slap choisi, sinon mon premier
   const avatar = useMemo(() => mesSlaps.find((x) => x.id === avatarId) ?? mesSlaps[0] ?? null, [mesSlaps, avatarId]);
   const [choixAvatar, setChoixAvatar] = useState(false);
+  useEcranPret('profil');
   // 3 tuiles par ligne dans une cellule (marges : la page et la cellule)
   const largeurTuile = (W - 2 * mesures.pad - 36 - 16) / 3;
 
@@ -84,25 +115,6 @@ export default function Profil() {
     choisirAvatar(it.id);
     buzz();
     toast(t('toast.avatar'));
-  };
-  const supprimer = (it) => {
-    Alert.alert(t('sheet.delete'), t('sheet.confirm', { t: it.titre }), [
-      { text: t('sheet.cancel'), style: 'cancel' },
-      {
-        text: t('sheet.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await supprimerCapture(it.id);
-            retirer(it.id);
-            if (avatarId === it.id) choisirAvatar(null);
-            toast(t('toast.deleted'));
-          } catch (erreur) {
-            Alert.alert(t('sheet.delete'), erreur.message);
-          }
-        },
-      },
-    ]);
   };
 
   // ---------- LA RECHERCHE DANS LE FICHIER ----------
@@ -210,6 +222,7 @@ export default function Profil() {
                 {MOI.nom}
               </Text>
               <Mono style={{ color: c.dim }}>{t('me.bio')}</Mono>
+              <Mono gras style={{ color: palette.orange, marginTop: 6 }}>★ {t('niveau.' + rang(s.badges.filter((b) => b.got).length))}</Mono>
             </View>
           </View>
 
@@ -243,62 +256,26 @@ export default function Profil() {
             </View>
           </View>
 
-          {/* ---------- TES SLAPS ---------- */}
-          <View style={[cellule, { width: '100%' }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text accessibilityRole="header" style={h3}>
-                {t('me.mine')}
-              </Text>
-              <Mono style={{ color: c.dim }}>{mesSlaps.length}</Mono>
-            </View>
-            {mesSlaps.length === 0 ? (
-              <Text style={{ fontFamily: polices.body, fontSize: 14, color: c.dim }}>{t('me.mineEmpty')}</Text>
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {mesSlaps.map((it) => (
-                  <Tuile key={it.id} item={it} largeur={largeurTuile} onPress={() => ouvrirFiche(it)}>
-                    <PetitBouton label={t('sheet.avatar')} actif={avatar?.id === it.id} onPress={() => mettreEnProfil(it)}>
-                      <Text style={{ color: '#fff', fontSize: 13 }}>★</Text>
-                    </PetitBouton>
-                    <PetitBouton label={t('sheet.delete')} onPress={() => supprimer(it)}>
-                      <Text style={{ color: '#fff', fontSize: 13 }}>✕</Text>
-                    </PetitBouton>
-                  </Tuile>
-                ))}
-              </View>
-            )}
-          </View>
+          {/* ---------- TES SLAPS : un lien vers leur galerie en tambours ---------- */}
+          <Collection titre={t('me.mine')} items={mesSlaps} vide={t('me.mineEmpty')} onPress={() => router.push('/collection/mes-slaps')} c={c} t={t} grand />
 
-          {/* ---------- MOODBOARDS ---------- */}
+          {/* ---------- MOODBOARDS : chacun ouvre sa galerie en tambours ---------- */}
           <View style={[cellule, { width: '100%' }]}>
             <Text accessibilityRole="header" style={h3}>
               Moodboards
             </Text>
-            <View style={{ gap: 22 }}>
-              {boards.map((b) => {
-                const items = b.ids.map((id) => captures.find((x) => x.id === id)).filter(Boolean);
-                return (
-                  <View key={b.id} style={{ gap: 10 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-                      <Text style={{ flex: 1, fontFamily: polices.display, fontSize: 19, lineHeight: 22, color: c.fg }}>{nomBoard(b)}</Text>
-                      <Mono style={{ fontSize: 9.5, color: c.dim }}>{t('board.refs', { n: items.length })}</Mono>
-                    </View>
-                    {items.length === 0 ? (
-                      <Text style={{ fontFamily: polices.body, fontSize: 13, color: c.dim }}>{t('board.empty')}</Text>
-                    ) : (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {items.map((it) => (
-                          <Tuile key={it.id} item={it} largeur={largeurTuile} onPress={() => ouvrirFiche(it)}>
-                            <PetitBouton label={t('board.remove')} onPress={() => retirerDuBoard(b.id, it.id)}>
-                              <Text style={{ color: '#fff', fontSize: 13 }}>✕</Text>
-                            </PetitBouton>
-                          </Tuile>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+            <View style={{ gap: 10 }}>
+              {boards.map((b) => (
+                <Collection
+                  key={b.id}
+                  titre={nomBoard(b)}
+                  items={b.ids.map((id) => captures.find((x) => x.id === id)).filter(Boolean)}
+                  vide={t('board.empty')}
+                  onPress={() => router.push('/collection/' + b.id)}
+                  c={c}
+                  t={t}
+                />
+              ))}
             </View>
           </View>
 

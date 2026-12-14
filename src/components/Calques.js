@@ -51,8 +51,11 @@ export function Toast() {
 const WIPE_COLORS = [palette.orange, palette.violet, palette.coral, palette.bordeaux, palette.brun];
 let wi = 0;
 
+// Deux temps : la carte monte et couvre l'écran ; elle reste (le logo saute) jusqu'à ce que la nouvelle
+// page dise qu'elle est affichée (useEcranPret), 4 s au plus ; puis elle repart vers le haut.
 export function Wipe() {
-  const { t, wipeDe } = useSlap();
+  const { t, wipeDe, ecranPret } = useSlap();
+  const [couvre, setCouvre] = useState(false);
   const p = useRef(new Animated.Value(0)).current;
   const logo = useRef(null);
   const [couleur, setCouleur] = useState(palette.orange);
@@ -64,9 +67,29 @@ export function Wipe() {
     setCouleur(WIPE_COLORS[wi++ % WIPE_COLORS.length]);
     setActif(true);
     p.setValue(0);
+    setCouvre(false);
     setTimeout(() => logo.current?.sauter(), 300);
-    Animated.timing(p, { toValue: 1, duration: 1150, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start(() => setActif(false));
+    // 1. elle monte et couvre (jusqu'au milieu de l'animation, où elle est immobile)
+    Animated.timing(p, { toValue: 0.52, duration: 600, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start(() => setCouvre(true));
   }, [wipeDe, p]);
+
+  // 2. la nouvelle page est affichée (ou 4 s sont passées) : elle repart
+  useEffect(() => {
+    if (!couvre || !wipeDe) return;
+    const prete = ecranPret && ecranPret.route === wipeDe.route && ecranPret.a >= wipeDe.cle;
+    const partir = () => Animated.timing(p, { toValue: 1, duration: 650, easing: Easing.bezier(0.4, 0, 0.6, 1), useNativeDriver: true }).start(() => setActif(false));
+    if (prete) {
+      partir();
+      return;
+    }
+    // le logo saute pendant l'attente
+    const saut = setInterval(() => logo.current?.sauter(), 900);
+    const secours = setTimeout(partir, 4000);
+    return () => {
+      clearInterval(saut);
+      clearTimeout(secours);
+    };
+  }, [couvre, ecranPret, wipeDe, p]);
 
   if (!actif || !wipeDe) return null;
   const r = wipeDe.route;

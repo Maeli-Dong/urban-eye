@@ -7,8 +7,8 @@ import { Animated, Easing, Image, ImageBackground, LayoutAnimation, PanResponder
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useSlap } from '../../src/slap/contexte';
-import { lireDate, statistiques } from '../../src/slap/donnees';
+import { useEcranPret, useSlap } from '../../src/slap/contexte';
+import { NIVEAUX, lireDate, rang, statistiques } from '../../src/slap/donnees';
 import { CAT_ORDER, CATS, mesures, mono, palette, polices } from '../../src/theme';
 import Entete from '../../src/components/Entete';
 import Forme, { STAR } from '../../src/components/Forme';
@@ -315,6 +315,7 @@ export default function Concept() {
   const { extraBadges, c, t, locale, captures, mesSlaps, ouvrirFiche, buzz, setFiltreDemande, wipe } = useSlap();
   // le badge dont la carte est ouverte (un seul à la fois)
   const [badgeOuvert, setBadgeOuvert] = useState(null);
+  useEcranPret('concept');
   const { top, bottom } = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const logo = useRef(null);
@@ -385,10 +386,25 @@ export default function Concept() {
   };
 
   const lead = { fontFamily: polices.body, color: c.dim, fontSize: 14, textAlign: 'center' };
+  // L'éventail de « Slap It » : il s'ouvre (en rebondissant) dès qu'il arrive à l'écran, et se referme
+  // quand on remonte. Avant, il suivait le défilement et n'atteignait jamais l'ouverture complète en bas de page.
   const yFan = yCta + yEventail;
-  const ouverture = yCta
-    ? scrollY.interpolate({ inputRange: [yFan + 125 - H * 0.95, yFan + 125 - H * 0.5], outputRange: [0, 1], extrapolate: 'clamp' })
-    : new Animated.Value(0);
+  // la fonction du défilement est créée une seule fois (Animated.event) : elle lit la position par une référence
+  const yFanRef = useRef(0);
+  yFanRef.current = yCta ? yFan : 0;
+  const ouverture = useRef(new Animated.Value(0)).current;
+  const fanOuvert = useRef(false);
+  const ouvrirEventail = useCallback(
+    (oui) => {
+      if (fanOuvert.current === oui) return;
+      fanOuvert.current = oui;
+      if (oui) buzz();
+      Animated.spring(ouverture, { toValue: oui ? 1 : 0, friction: 5, tension: 60, useNativeDriver: true }).start();
+    },
+    [ouverture, buzz]
+  );
+  const ouvrirEventailRef = useRef(ouvrirEventail);
+  ouvrirEventailRef.current = ouvrirEventail;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -396,7 +412,11 @@ export default function Concept() {
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
           useNativeDriver: true,
-          listener: (e) => (defile.current = e.nativeEvent.contentOffset.y),
+          listener: (e) => {
+            defile.current = e.nativeEvent.contentOffset.y;
+            // le haut de l'éventail passe au-dessus des 3/4 de l'écran : il s'ouvre
+            if (yFanRef.current) ouvrirEventailRef.current(defile.current + H * 0.75 > yFanRef.current);
+          },
         })}
         contentContainerStyle={{ paddingBottom: mesures.navH + 30 + bottom }}
       >
@@ -661,35 +681,67 @@ export default function Concept() {
           <StickerTexte texte={t('st.streak')} couleur={P.bordeaux} rotation={5} style={{ position: 'absolute', left: PAD + 10, top: -14 }} />
           <View style={{ borderRadius: mesures.r, borderWidth: 1, borderColor: c.line, backgroundColor: c.cell, padding: 18, gap: 16 }}>
             <Mono style={{ color: P.orange }}>Badges</Mono>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
-              {moi.badges.map((b, k) => {
-                const nom = t('badge.' + b.id);
-                const w = (W - 2 * PAD - 36 - 20) / 3;
-                return (
-                  <Badge
-                    key={b.id}
-                    b={b}
-                    nom={nom}
-                    w={w}
-                    col={k % 3}
-                    ouvert={badgeOuvert === b.id}
-                    onPress={() => {
-                      buzz(true);
-                      setBadgeOuvert((o) => (o === b.id ? null : b.id));
-                    }}
-                    c={c}
-                    t={t}
-                  />
-                );
-              })}
-            </View>
+            {/* mon rang : il monte avec le nombre de badges gagnés */}
+            {(() => {
+              const n = moi.badges.filter((b) => b.got).length;
+              const r = rang(n);
+              const seuil = [0, 4, 8, 13][r] ?? null;
+              return (
+                <View style={{ gap: 4 }}>
+                  <Mono style={{ fontSize: 9.5, color: c.dim }}>{t('niveau.rank')}</Mono>
+                  <Text style={{ fontFamily: polices.display, fontSize: 30, lineHeight: 32, color: c.fg }}>{t('niveau.' + r)}</Text>
+                  <Mono style={{ fontSize: 9.5, color: c.dim }}>
+                    {n} / {moi.badges.length}
+                    {r < 4 ? ' — ' + t('niveau.next', { n: seuil - n, r: t('niveau.' + (r + 1)) }) : ''}
+                  </Mono>
+                </View>
+              );
+            })()}
+            {NIVEAUX.map((niv) => {
+              const groupe = moi.badges.filter((b) => b.niveau === niv);
+              const gagnes = groupe.filter((b) => b.got).length;
+              return (
+                <View key={niv} style={{ gap: 12, marginTop: 6 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
+                    <Text style={{ fontFamily: polices.display, fontSize: 20, color: c.fg }}>{t('niveau.' + niv)}</Text>
+                    <Mono style={{ fontSize: 9.5, color: gagnes === groupe.length ? P.orange : c.dim }}>
+                      {gagnes} / {groupe.length}
+                    </Mono>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+                    {groupe.map((b, k) => {
+                      const nom = t('badge.' + b.id);
+                      const w = (W - 2 * PAD - 36 - 20) / 3;
+                      return (
+                        <Badge
+                          key={b.id}
+                          b={b}
+                          nom={nom}
+                          w={w}
+                          col={k % 3}
+                          ouvert={badgeOuvert === b.id}
+                          onPress={() => {
+                            buzz(true);
+                            setBadgeOuvert((o) => (o === b.id ? null : b.id));
+                          }}
+                          c={c}
+                          t={t}
+                        />
+                      );
+                    })}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </View>
 
         {/* ================= SLAP IT ================= */}
-        <ImageBackground onLayout={(e) => setYCta(e.nativeEvent.layout.y)} source={MUR_NOIR} resizeMode="cover" style={{ paddingTop: 100, paddingHorizontal: PAD, paddingBottom: 30, alignItems: 'center', gap: 26, marginTop: 30, backgroundColor: '#0a0a0a', overflow: 'hidden' }}>
+        {/* la View mesure la position : ImageBackground donne onLayout à son image (toujours à 0), pas à son cadre */}
+        <View onLayout={(e) => setYCta(e.nativeEvent.layout.y)}>
+        <ImageBackground source={MUR_NOIR} resizeMode="cover" style={{ paddingTop: 100, paddingHorizontal: PAD, paddingBottom: 30, alignItems: 'center', gap: 26, marginTop: 30, backgroundColor: '#0a0a0a', overflow: 'hidden' }}>
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' }} />
-          <View onLayout={(e) => setYEventail(e.nativeEvent.layout.y)} style={{ width: '100%', height: 250 }}>
+          <Pressable onPress={() => ouvrirEventail(!fanOuvert.current)} accessibilityRole="button" accessibilityLabel="Slap It" onLayout={(e) => setYEventail(e.nativeEvent.layout.y)} style={{ width: '100%', height: 250 }}>
             {[[P.coral, P.white], [P.bordeaux, P.white], [P.ink, P.orange], [P.violet, P.white], [P.brun, P.white]].map(([bg, fg], k) => {
               const i = k - 2;
               return (
@@ -712,7 +764,7 @@ export default function Concept() {
                 </Animated.View>
               );
             })}
-          </View>
+          </Pressable>
           <StickerTexte texte="Spot It" couleur={P.violet} rotation={-7} style={{ alignSelf: 'center', marginBottom: -40 }} />
           <Text style={{ fontFamily: polices.display, fontSize: Math.max(54, W * 0.17), color: '#fff' }} numberOfLines={1}>
             Slap It
@@ -721,6 +773,7 @@ export default function Concept() {
             <Text style={[mono, { fontSize: 9.5, color: 'rgba(255,255,255,0.62)' }]}>{t('foot.rights')}</Text>
           </View>
         </ImageBackground>
+        </View>
       </Animated.ScrollView>
       <Entete />
     </View>
