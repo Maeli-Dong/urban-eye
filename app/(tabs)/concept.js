@@ -312,7 +312,7 @@ function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
 
 // ================= LA PAGE =================
 export default function Concept() {
-  const { c, t, locale, captures, mesSlaps, ouvrirFiche, buzz, setFiltreDemande, wipe } = useSlap();
+  const { extraBadges, c, t, locale, captures, mesSlaps, ouvrirFiche, buzz, setFiltreDemande, wipe } = useSlap();
   // le badge dont la carte est ouverte (un seul à la fois)
   const [badgeOuvert, setBadgeOuvert] = useState(null);
   const { top, bottom } = useSafeAreaInsets();
@@ -333,7 +333,7 @@ export default function Concept() {
 
   const s = useMemo(() => statistiques(captures), [captures]);
   // la série et les badges : seulement MES slaps (comme le profil)
-  const moi = useMemo(() => statistiques(mesSlaps), [mesSlaps]);
+  const moi = useMemo(() => statistiques(mesSlaps, new Date(), extraBadges), [mesSlaps, extraBadges]);
   const deck = useMemo(() => captures.slice(0, 8), [captures]);
   const couverture = useMemo(() => {
     const o = {};

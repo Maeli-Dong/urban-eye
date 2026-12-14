@@ -320,3 +320,5 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+- (suite, même jour) Neuf nouveaux badges, de b7 à b15 : Collectionneur (les 5 familles), Oiseau de nuit (un slap envoyé après 22 h depuis ce téléphone, qui garde l'heure parce que le serveur ne garde que la date), Grimpeur (plus de 300 cm de hauteur), Explorateur (5 communes de Bruxelles d'après le GPS), Fidèle (3 slaps au même spot), Arc-en-ciel (5 teintes dominantes différentes), Chasse du week-end (10 slaps en un week-end), Moodboarder (3 moodboards créés), Premier de Bruxelles (le premier slap d'un spot). La phrase « Encore n slaps pour… » ne propose que les badges qui se gagnent en prenant des slaps.
+- Photos en ligne converties (POST api.php?convertir=1) : 45 photos.

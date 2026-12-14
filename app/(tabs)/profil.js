@@ -69,11 +69,11 @@ function FicheProfil({ p, c, t, me, match }) {
 }
 
 export default function Profil() {
-  const { c, t, captures, mesSlaps, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, nomBoard, retirerDuBoard, buzz, ouvrirFiche, retirer, toast, avatarId, choisirAvatar } = useSlap();
+  const { extraBadges, c, t, captures, mesSlaps, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, nomBoard, retirerDuBoard, buzz, ouvrirFiche, retirer, toast, avatarId, choisirAvatar } = useSlap();
   const { top, bottom } = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   // Tous les chiffres viennent de MES slaps : leur nombre, la série, les spots, la récolte, les badges
-  const s = useMemo(() => statistiques(mesSlaps), [mesSlaps]);
+  const s = useMemo(() => statistiques(mesSlaps, new Date(), extraBadges), [mesSlaps, extraBadges]);
   // Ma photo de profil : le slap choisi, sinon mon premier
   const avatar = useMemo(() => mesSlaps.find((x) => x.id === avatarId) ?? mesSlaps[0] ?? null, [mesSlaps, avatarId]);
   const [choixAvatar, setChoixAvatar] = useState(false);

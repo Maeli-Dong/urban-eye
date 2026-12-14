@@ -22,7 +22,7 @@ import Logo from '../src/components/Logo';
 import { Appui, Bouton, ICONES, Icone, Mono } from '../src/components/ui';
 
 export default function Capture() {
-  const { t, locale, setGps, toast, buzz, recharger } = useSlap();
+  const { t, locale, setGps, toast, buzz, recharger, noterHeure } = useSlap();
   const { top, bottom } = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const [permission, demander] = useCameraPermissions();
@@ -123,7 +123,9 @@ export default function Capture() {
   const slapIt = async () => {
     setEtatEnvoi('envoi');
     try {
-      await envoyerCapture({ titre: titre.trim() || t('cam.new'), categorie, lieu: lieu.trim(), hauteur, photo, position });
+      const creee = await envoyerCapture({ titre: titre.trim() || t('cam.new'), categorie, lieu: lieu.trim(), hauteur, photo, position });
+      // l'heure du slap, pour le badge Oiseau de nuit
+      noterHeure(creee.id);
       const liste = await recharger();
       const serie = liste ? statistiques(liste).serie : 1;
       toast(t('toast.slap', { cat: t('cat.' + categorie), n: serie }));

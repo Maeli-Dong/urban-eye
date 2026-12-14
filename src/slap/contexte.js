@@ -26,6 +26,8 @@ export function SlapProvider({ children }) {
   });
   // Ma photo de profil : l'id d'un de mes slaps (null = mon premier slap)
   const [avatarId, setAvatarId] = useState(() => lire('slap-avatar', null));
+  // L'heure de chaque slap envoyé depuis ce téléphone (le serveur ne garde que la date) : badge Oiseau de nuit
+  const [heures, setHeures] = useState(() => lire('slap-heures', {}));
 
   // Les captures de la base : 'chargement', 'ok' ou 'erreur'
   const [captures, setCaptures] = useState([]);
@@ -114,6 +116,13 @@ export function SlapProvider({ children }) {
         setAvatarId(id);
         ecrire('slap-avatar', id);
       },
+      // ce qu'il faut à statistiques() pour les badges, en plus de mes slaps
+      extraBadges: { toutes: captures, boardsCrees: boards.filter((b) => !b.cle).length, heures },
+      noterHeure: (id, date = new Date()) => {
+        const h = { ...heures, [id]: String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0') };
+        setHeures(h);
+        ecrire('slap-heures', h);
+      },
       boards,
       nomBoard: (b) => (b.cle ? t(b.cle) : b.nom),
       // ajoute une capture à un moodboard ; false si elle y est déjà
@@ -139,7 +148,7 @@ export function SlapProvider({ children }) {
         ecrire('slap-boards-v2', liste);
       },
     }),
-    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, filtreDemande, gps, boards, avatarId]
+    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, filtreDemande, gps, boards, avatarId, heures]
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
