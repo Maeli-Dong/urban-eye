@@ -14,8 +14,11 @@ const CLE = process.env.EXPO_PUBLIC_CLE_API;
 // présenter l'adresse de la photo comme le composant Image l'attend.
 const traduire = (c) => ({
   ...c,
+  // la copie WebP (1200 px) pour la fiche, la miniature (480 px) pour la galerie et les grilles
   image: { uri: c.image },
   photo: { uri: c.image },
+  miniature: { uri: c.miniature ?? c.image },
+  couleurs: Array.isArray(c.couleurs) ? c.couleurs : [],
 });
 
 // Toutes les captures : api.php

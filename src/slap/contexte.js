@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { lireCaptures } from '../api';
 import { modes } from '../theme';
 import { LOCALES, traduire } from './i18n';
+import { estAMoi } from './donnees';
 // Les réglages restent d'une ouverture à l'autre
 import { ecrire, lire } from './stockage';
 
@@ -15,7 +16,16 @@ export function SlapProvider({ children }) {
   const [lang, setLangEtat] = useState(() => lire('slap-lang', 'fr'));
   const [mode, setModeEtat] = useState(() => lire('slap-mode', 'dark'));
   const [vibrations, setVibrationsEtat] = useState(() => lire('slap-haptics', true));
-  const [boards, setBoards] = useState(() => lire('slap-boards', { m1: [], m2: [], m3: [] }));
+  // Les moodboards : une liste de { id, nom (ou cle de traduction), ids des captures }.
+  // Les trois de départ ont un nom traduit ; ceux que je crée gardent le nom que je leur donne.
+  const [boards, setBoards] = useState(() => {
+    const v2 = lire('slap-boards-v2', null);
+    if (v2) return v2;
+    const ancien = lire('slap-boards', { m1: [], m2: [], m3: [] });
+    return ['m1', 'm2', 'm3'].map((id) => ({ id, cle: 'board.' + id, ids: ancien[id] ?? [] }));
+  });
+  // Ma photo de profil : l'id d'un de mes slaps (null = mon premier slap)
+  const [avatarId, setAvatarId] = useState(() => lire('slap-avatar', null));
 
   // Les captures de la base : 'chargement', 'ok' ou 'erreur'
   const [captures, setCaptures] = useState([]);
@@ -97,16 +107,39 @@ export function SlapProvider({ children }) {
       setFiltreDemande,
       gps,
       setGps,
+      // mes slaps (pour le profil) : seulement ceux dont je suis l'auteur
+      mesSlaps: captures.filter(estAMoi),
+      avatarId,
+      choisirAvatar: (id) => {
+        setAvatarId(id);
+        ecrire('slap-avatar', id);
+      },
       boards,
-      ajouterBoard: (board, id) => {
-        if (boards[board].includes(id)) return false;
-        const b = { ...boards, [board]: [id, ...boards[board]] };
-        setBoards(b);
-        ecrire('slap-boards', b);
+      nomBoard: (b) => (b.cle ? t(b.cle) : b.nom),
+      // ajoute une capture à un moodboard ; false si elle y est déjà
+      ajouterBoard: (boardId, id) => {
+        const b = boards.find((x) => x.id === boardId);
+        if (!b || b.ids.includes(id)) return false;
+        const liste = boards.map((x) => (x.id === boardId ? { ...x, ids: [id, ...x.ids] } : x));
+        setBoards(liste);
+        ecrire('slap-boards-v2', liste);
         return true;
       },
+      // crée un moodboard (avec une première capture, si elle est donnée) ; rend son id
+      creerBoard: (nom, id = null) => {
+        const nouveau = { id: 'b' + Date.now(), nom: nom.trim().slice(0, 40), ids: id === null ? [] : [id] };
+        const liste = [...boards, nouveau];
+        setBoards(liste);
+        ecrire('slap-boards-v2', liste);
+        return nouveau.id;
+      },
+      retirerDuBoard: (boardId, id) => {
+        const liste = boards.map((x) => (x.id === boardId ? { ...x, ids: x.ids.filter((y) => y !== id) } : x));
+        setBoards(liste);
+        ecrire('slap-boards-v2', liste);
+      },
     }),
-    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, filtreDemande, gps, boards]
+    [lang, t, mode, vibrations, buzz, captures, etat, recharger, fiche, toastMsg, wipeDe, filtreDemande, gps, boards, avatarId]
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;

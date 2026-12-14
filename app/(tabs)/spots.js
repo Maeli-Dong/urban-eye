@@ -293,7 +293,7 @@ export default function Spots() {
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     {p.items.slice(0, 4).map((it) => (
                       <Pressable key={it.id} onPress={() => ouvrirFiche(it)} accessibilityRole="button" accessibilityLabel={it.titre}>
-                        <Image source={it.image} style={{ width: 38, height: 38, borderRadius: 8 }} />
+                        <Image source={it.miniature} style={{ width: 38, height: 38, borderRadius: 8 }} />
                       </Pressable>
                     ))}
                   </View>
@@ -330,7 +330,7 @@ export default function Spots() {
                 }}
               >
                 <Text style={{ width: 40, fontFamily: polices.display, fontSize: 24, color: palette.orange }}>{pad2(i + 1)}</Text>
-                <Image source={q.items[0].image} style={{ width: 52, height: 52, borderRadius: 14 }} />
+                <Image source={q.items[0].miniature} style={{ width: 52, height: 52, borderRadius: 14 }} />
                 <Text style={{ flex: 1, fontFamily: polices.display, fontSize: 19, lineHeight: 20, color: c.fg }}>{q.place}</Text>
                 <Mono>{q.items.length}</Mono>
                 <View style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${(q.items.length / max) * 100}%`, backgroundColor: palette.orange, borderTopRightRadius: 4, borderBottomRightRadius: 4 }} />

@@ -13,6 +13,13 @@ const cleJour = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 // Recherche par titre : sans accents ni majuscules
 export const normaliser = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Mes slaps : les captures dont l'auteur est le mien (le serveur écrit l'auteur de identifiants.php).
+// Les photos de démonstration ont pour auteur leur photographe Wikimedia, ou « demo ».
+// Mes premières captures portent « may » (mon ancien nom d'auteur dans identifiants.php), les suivantes « Maeli ».
+export const MOI = 'Maeli';
+const MES_NOMS = ['maeli', 'may'];
+export const estAMoi = (c) => MES_NOMS.includes(normaliser(c.auteur ?? '').trim());
+
 // Le numéro affiché d'une capture : SLP-014
 export const reference = (c) => 'SLP-' + String(c.id).padStart(3, '0');
 
@@ -53,7 +60,7 @@ const meilleureSerie = (dates) => {
 const BADGES = [
   { id: 'b1', color: 'orange', valeur: (s) => s.total, but: 1 },
   { id: 'b2', color: 'coral', valeur: (s) => s.meilleure, but: 7, jours: true },
-  { id: 'b3', color: 'violet', valeur: (s) => s.split.enseignes, but: 5 },
+  { id: 'b3', color: 'violet', valeur: (s) => s.split.neons, but: 5 },
   { id: 'b4', color: 'brun', valeur: (s) => s.split.stickers, but: 15 },
   { id: 'b5', color: 'bordeaux', valeur: (s) => s.marolles, but: 3 },
   { id: 'b6', color: 'ink', valeur: (s) => s.split.wtf, but: 100 },

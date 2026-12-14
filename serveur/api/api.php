@@ -5,6 +5,7 @@
 //   GET    api.php?id=3               une seule capture
 //   POST   api.php                    créer une capture et sa photo (avec la clé), en JSON
 //   DELETE api.php?id=3               BONUS : supprimer une capture et sa photo (avec la clé)
+//   POST   api.php?convertir=1        une copie WebP et les couleurs de chaque photo déjà là (avec la clé)
 
 // 1. Les en-têtes, avant le moindre affichage
 header('Content-Type: application/json; charset=utf-8');
@@ -22,6 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require __DIR__ . '/connexion.php';
+// La copie légère en WebP et les couleurs de chaque photo (images.php)
+require __DIR__ . '/images.php';
 
 // Envoie un tableau PHP en JSON, avec un code HTTP, puis arrête le script.
 function repondre($donnees, $code = 200)
@@ -61,6 +64,13 @@ $dossier_photos = dirname(__DIR__) . '/photos/';
 // Le contrat : la forme d'une capture, celle que votre application attend.
 function mettre_en_forme($ligne, $photos)
 {
+    global $dossier_photos;
+    // La copie WebP (1200 px au plus) si elle existe, sinon l'original
+    $webp = nom_webp($ligne['image']);
+    $image = is_file($dossier_photos . $webp) ? $webp : $ligne['image'];
+    // Les couleurs principales de la photo, si elles ont été relevées
+    $fichier_couleurs = $dossier_photos . nom_couleurs($ligne['image']);
+    $couleurs = is_file($fichier_couleurs) ? json_decode(file_get_contents($fichier_couleurs), true) : array();
     return array(
         'id'        => (int) $ligne['id'],
         'titre'     => $ligne['titre'],
@@ -68,7 +78,11 @@ function mettre_en_forme($ligne, $photos)
         // '2026-11-04' dans la base, '04/11/2026' dans l'application
         'date'      => date('d/m/Y', strtotime($ligne['prise_le'])),
         'categorie' => $ligne['categorie'],
-        'image'     => $photos . $ligne['image'],
+        'image'     => $photos . $image,
+        'originale' => $photos . $ligne['image'],
+        // La miniature (480 px) pour la galerie et les grilles, sinon la même image
+        'miniature' => $photos . (is_file($dossier_photos . nom_webp($ligne['image'], TAILLE_MINI)) ? nom_webp($ligne['image'], TAILLE_MINI) : $image),
+        'couleurs'  => is_array($couleurs) ? $couleurs : array(),
         'lat'       => $ligne['lat'] === null ? null : (float) $ligne['lat'],
         'lng'       => $ligne['lng'] === null ? null : (float) $ligne['lng'],
         'auteur'    => $ligne['auteur'],
@@ -105,6 +119,24 @@ $methode = $_SERVER['REQUEST_METHOD'];
 if ($methode === 'POST') {
     // 3a. La clé, avant tout le reste
     exiger_la_cle($cle_ecriture);
+
+    // Une fois, pour les photos déjà sur le serveur : POST api.php?convertir=1 (avec la clé)
+    if (parametre('convertir') === '1') {
+        set_time_limit(300);
+        $faites = 0;
+        $ratees = array();
+        foreach (scandir($dossier_photos) as $f) {
+            if (!preg_match('/\.(jpe?g|png|webp)$/i', $f) || est_une_copie($f)) {
+                continue;
+            }
+            if (preparer_photo($dossier_photos, $f)) {
+                $faites++;
+            } else {
+                $ratees[] = $f;
+            }
+        }
+        repondre(array('converties' => $faites, 'ratees' => $ratees));
+    }
 
     // 3b. Le corps de la requête : du JSON, photo comprise (en base64).
     // Pourquoi pas un fichier joint, comme un formulaire ? Le pare-feu de notre hébergeur
@@ -188,6 +220,8 @@ if ($methode === 'POST') {
     if (file_put_contents($dossier_photos . $image, $octets) === false) {
         repondre(array('erreur' => 'La photo n\'a pas pu être enregistrée'), 500);
     }
+    // La copie légère en WebP et les couleurs : l'application n'affiche que la copie
+    preparer_photo($dossier_photos, $image);
 
     // 3e. La ligne, par une requête préparée. La date est celle du jour, l'auteur celui de identifiants.php.
     try {
@@ -208,6 +242,7 @@ if ($methode === 'POST') {
     } catch (PDOException $e) {
         // La ligne n'est pas créée : la photo ne doit pas rester seule sur le disque
         unlink($dossier_photos . $image);
+        effacer_copies($dossier_photos, $image);
         repondre(array('erreur' => 'La capture n\'a pas pu être enregistrée'), 500);
     }
 
@@ -237,6 +272,7 @@ if ($methode === 'DELETE') {
     if (is_file($fichier)) {
         unlink($fichier);
     }
+    effacer_copies($dossier_photos, basename($ligne['image']));
     // 204 No Content : c'est fait, rien à renvoyer
     http_response_code(204);
     exit;

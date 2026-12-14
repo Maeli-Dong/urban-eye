@@ -3,18 +3,17 @@
 // En plus du prototype : « Y aller » ouvre vraiment la carte du téléphone,
 // et on peut supprimer la capture (DELETE vers api.php, avec confirmation).
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Dimensions, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { supprimerCapture } from '../api';
 import { useSlap } from '../slap/contexte';
-import { lireDate, reference } from '../slap/donnees';
+import { estAMoi, lireDate, reference } from '../slap/donnees';
 import { CATS, mesures, polices } from '../theme';
 import Forme from './Forme';
 import { Bouton, ICONES, Icone, Mono } from './ui';
 
 // La famille → le moodboard où « + Moodboard » range la capture
-export const BOARD_DE = { enseignes: 'm1', stickers: 'm2', graff: 'm2', wtf: 'm3', neons: 'm1' };
 
 export function Meta({ lignes }) {
   return (
@@ -39,17 +38,22 @@ export function EtiquetteFamille({ cat, t }) {
 }
 
 export default function Fiche() {
-  const { fiche, fermerFiche, t, locale, toast, buzz, retirer, ajouterBoard } = useSlap();
+  const { fiche, fermerFiche, t, locale, toast, buzz, retirer, boards, nomBoard, ajouterBoard, creerBoard, avatarId, choisirAvatar } = useSlap();
   const { bottom } = useSafeAreaInsets();
   const H = Dimensions.get('window').height;
   const p = useRef(new Animated.Value(0)).current;
   // la capture reste affichée pendant que la fiche redescend
   const [item, setItem] = useState(null);
   const [suppression, setSuppression] = useState(false);
+  // Le choix du moodboard : la liste s'ouvre sous les boutons
+  const [choixBoard, setChoixBoard] = useState(false);
+  const [nouveauNom, setNouveauNom] = useState('');
 
   useEffect(() => {
     if (fiche) {
       setItem(fiche);
+      setChoixBoard(false);
+      setNouveauNom('');
       p.setValue(0);
       Animated.spring(p, { toValue: 1, friction: 7, tension: 45, useNativeDriver: true }).start();
     } else if (item) {
@@ -71,11 +75,26 @@ export default function Fiche() {
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`);
   };
 
-  const moodboard = () => {
-    const b = BOARD_DE[item.categorie] ?? 'm1';
-    const ok = ajouterBoard(b, item.id);
+  // + Moodboard : dans un de mes moodboards, ou dans un nouveau que je nomme
+  const ajouterA = (b) => {
+    const ok = ajouterBoard(b.id, item.id);
     buzz();
-    toast(t(ok ? 'toast.board' : 'toast.boardAlready', { b: t('board.' + b) }));
+    toast(t(ok ? 'toast.board' : 'toast.boardAlready', { b: nomBoard(b) }));
+    if (ok) setChoixBoard(false);
+  };
+  const creer = () => {
+    const nom = nouveauNom.trim();
+    if (nom === '') return;
+    creerBoard(nom, item.id);
+    buzz(true);
+    toast(t('toast.board', { b: nom }));
+    setNouveauNom('');
+    setChoixBoard(false);
+  };
+  const mettreEnProfil = () => {
+    choisirAvatar(item.id);
+    buzz();
+    toast(t('toast.avatar'));
   };
 
   const supprimer = () => {
@@ -143,6 +162,20 @@ export default function Fiche() {
                   [t('m.height'), item.hauteur === null || item.hauteur === undefined ? '—' : item.hauteur + ' cm'],
                 ]}
               />
+              {/* les couleurs de la photo, relevées par le serveur (images.php) */}
+              {item.couleurs?.length > 0 && (
+                <View style={{ gap: 6, marginBottom: 10 }}>
+                  <Mono style={{ fontSize: 9, color: 'rgba(255,255,255,0.7)' }}>{t('sheet.colors')}</Mono>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {item.couleurs.map((hex) => (
+                      <View key={hex} style={{ flex: 1, gap: 4 }} accessible accessibilityLabel={hex}>
+                        <View style={{ height: 46, borderRadius: 12, backgroundColor: hex, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }} />
+                        <Mono style={{ fontSize: 8, color: 'rgba(255,255,255,0.8)', textAlign: 'center' }}>{hex}</Mono>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
               <Pressable
                 accessibilityRole="link"
                 onPress={() => {
@@ -153,9 +186,54 @@ export default function Fiche() {
                 <Mono style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('cap.open')}</Mono>
               </Pressable>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                <Bouton label="+ Moodboard" clair onPress={moodboard} style={{ flex: 1.3 }} />
+                <Bouton label="+ Moodboard" clair onPress={() => setChoixBoard((v) => !v)} style={{ flex: 1.3 }} />
                 <Bouton label={t('sheet.go')} ghost clair onPress={allerLa} style={{ flex: 1 }} />
               </View>
+              {choixBoard && (
+                <View style={{ marginTop: 10, padding: 12, borderRadius: 20, backgroundColor: '#fff', gap: 4 }}>
+                  <Mono style={{ fontSize: 9, color: '#000', marginBottom: 4 }}>{t('board.choose')}</Mono>
+                  {boards.map((b) => {
+                    const deja = b.ids.includes(item.id);
+                    return (
+                      <Pressable
+                        key={b.id}
+                        onPress={() => ajouterA(b)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: deja }}
+                        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.1)' }}
+                      >
+                        <Text style={{ fontFamily: polices.body700, fontSize: 15, color: '#000', flex: 1 }} numberOfLines={1}>
+                          {nomBoard(b)}
+                        </Text>
+                        <Mono style={{ fontSize: 10, color: deja ? '#000' : '#FF4610' }}>{deja ? '✓ ' + t('board.refs', { n: b.ids.length }) : '+ ' + t('board.refs', { n: b.ids.length })}</Mono>
+                      </Pressable>
+                    );
+                  })}
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' }}>
+                    <TextInput
+                      value={nouveauNom}
+                      onChangeText={setNouveauNom}
+                      placeholder={t('board.namePh')}
+                      placeholderTextColor="rgba(0,0,0,0.45)"
+                      maxLength={40}
+                      onSubmitEditing={creer}
+                      returnKeyType="done"
+                      accessibilityLabel={t('board.new')}
+                      style={{ flex: 1, fontFamily: polices.body, fontSize: 14, color: '#000', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.07)' }}
+                    />
+                    <Bouton label={t('board.create')} petit onPress={creer} disabled={nouveauNom.trim() === ''} />
+                  </View>
+                </View>
+              )}
+              {estAMoi(item) && (
+                <Bouton
+                  label={avatarId === item.id ? '★ ' + t('sheet.isAvatar') : t('sheet.avatar')}
+                  ghost
+                  clair
+                  onPress={mettreEnProfil}
+                  style={{ marginTop: 8 }}
+                />
+              )}
               <Pressable accessibilityRole="button" onPress={supprimer} disabled={suppression} style={{ alignSelf: 'center', paddingVertical: 14, opacity: suppression ? 0.5 : 1 }}>
                 <Mono gras style={{ color: 'rgba(255,255,255,0.8)', textDecorationLine: 'underline' }}>
                   {t('sheet.delete')}

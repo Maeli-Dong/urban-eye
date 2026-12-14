@@ -74,7 +74,11 @@ export default function Galerie() {
   const drums = useMemo(() => {
     if (!list.length) return [];
     return Array.from({ length: NB }, (_, k) => {
-      let items = shuffle(list.map((_, i) => i), k + 1);
+      // Assez de photos : chaque tambour en prend un tiers (46 photos = 3 × ~15 cartes au lieu de 3 × 46).
+      // Moins de cartes à l'écran, c'est moins de photos à décoder et à animer : la galerie ne rame plus.
+      const toutes = list.map((_, i) => i);
+      const part = list.length >= NB * MIN_CARDS ? toutes.filter((i) => i % NB === k) : toutes;
+      let items = shuffle(part, k + 1);
       const base = items.slice();
       while (items.length < MIN_CARDS) items = items.concat(base);
       const f = k * 1.7;
@@ -223,6 +227,10 @@ export default function Galerie() {
     D.hold = performance.now() + 2500;
     ouvrirFiche(list[i]);
   };
+  // une fonction stable pour les cartes (sinon elles se redessinent toutes à chaque photo de face)
+  const ouvrirRef = useRef(ouvrirCarte);
+  ouvrirRef.current = ouvrirCarte;
+  const onCarte = useCallback((D, i) => ouvrirRef.current(D, i), []);
 
   const choisirFamille = (f) => {
     buzz();
@@ -275,7 +283,7 @@ export default function Galerie() {
               zone={p.zone}
               visible={solo < 0 || solo === k}
               panHandlers={pans[k]?.panHandlers}
-              onCarte={ouvrirCarte}
+              onCarte={onCarte}
             />
           );
         })}

@@ -51,6 +51,14 @@ export default function Capture() {
   const flash = useRef(new Animated.Value(0)).current;
   const carte = useRef(new Animated.Value(0)).current;
 
+  // Première ouverture : la question n'a jamais été posée → on la pose tout de suite.
+  // (Si le téléphone a déjà répondu non, on ne redemande pas : l'écran explique et mène aux réglages.)
+  useEffect(() => {
+    if (permission && !permission.granted && permission.status === 'undetermined' && permission.canAskAgain) {
+      demander();
+    }
+  }, [permission, demander]);
+
   // La position est relevée dès l'ouverture du viseur (comme le prototype)
   useEffect(() => {
     (async () => {

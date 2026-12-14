@@ -292,3 +292,31 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 ### Ce que je ne sais pas encore expliquer
 
 - (à compléter)
+
+## Lundi 14 décembre 2026 - Après la remise : WebP, Tes Slaps, moodboards, badges
+
+### Ce que mon application fait de plus qu'au début de la séance
+
+- Le serveur fait une copie légère de chaque photo (serveur/api/images.php) : une WebP de 1200 px au plus pour la fiche, une miniature WebP de 480 px pour la galerie et les grilles, et les 5 couleurs principales de la photo. L'API donne `image` (la copie), `miniature`, `originale` et `couleurs`. Les photos déjà là se convertissent une fois avec POST api.php?convertir=1 (avec la clé) : 42 photos, 11 Mo d'originaux → 1,1 Mo de miniatures.
+- La galerie rame moins : miniatures, les cartes ne se redessinent plus toutes à chaque photo de face (onCarte stable, Carte en memo), et chaque tambour prend un tiers des photos (3 × ~15 cartes au lieu de 3 × 46).
+- La caméra pose la question d'autorisation dès la première ouverture.
+- Profil : « Tes Slaps » (mes captures, auteur « may » ou « Maeli ») avec, sur chaque photo, « photo de profil » (★) et « supprimer » (✕) ; la photo de profil se choisit en touchant l'avatar ; slaps, spots, jours de série, récolte et badges sont calculés sur mes slaps ; « FIND » à la place de « MATCH ».
+- Moodboards : des listes nommées. Les trois de départ, plus ceux que je crée depuis la fiche (« + Moodboard » → choisir ou créer). Affichés en grille de photos avec leur famille, une photo se retire avec ✕.
+- La fiche montre les couleurs de la photo et propose « Mettre en photo de profil » pour mes slaps.
+- Concept : un badge touché saute et rebondit, se penche, et sa carte s'ouvre au-dessus (nom, règle, progression). Le badge « Chasseur de néons » compte maintenant mes néons.
+
+### Ce que j'ai demandé à l'assistant
+
+(Le but que je lui ai donné, pas le texte mot pour mot.)
+
+- Réparer la caméra, faire une copie WebP automatique des photos pour que l'app rame moins, ajouter « Tes Slaps », les moodboards nommés, les couleurs de la photo, une photo de profil, des chiffres vrais dans le profil, l'animation des badges, et me donner des idées de badges.
+
+### Ce que j'ai corrigé ou refusé, et pourquoi
+
+- La caméra du build : la cause (cameraPermission: false dans app.json) était déjà corrigée hier ; il faut un nouveau build pour que ça change sur le téléphone.
+- Deux tailles de WebP au lieu d'une : 44 photos de 1200 px demandent environ 190 Mo de mémoire au téléphone ; les miniatures de 480 px, six fois moins.
+- Les originaux restent sur le serveur (l'API les donne dans `originale`).
+
+### Ce que je ne sais pas encore expliquer
+
+- (à compléter)

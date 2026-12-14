@@ -1,11 +1,13 @@
-// PROFIL : on feuillette le fichier des profils avant de tomber sur le sien (« MATCH »),
-// puis les chiffres montent : slaps, jours de série, spots, badges — calculés sur les captures.
-// Ta récolte (répartition par famille), tes moodboards, et les réglages :
+// PROFIL : on feuillette le fichier des profils avant de tomber sur le sien (« FIND »),
+// puis les chiffres montent : slaps, jours de série, spots, badges — calculés sur MES slaps
+// (les captures dont je suis l'auteur). Ta récolte, tes slaps (photo de profil, supprimer),
+// tes moodboards, et les réglages :
 // langue, mode jour / nuit, vibrations, crédits des photos.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import { supprimerCapture } from '../../src/api';
 import { useSlap } from '../../src/slap/contexte';
 import { statistiques } from '../../src/slap/donnees';
 import { LANGS } from '../../src/slap/i18n';
@@ -13,6 +15,7 @@ import { CAT_ORDER, CATS, mesures, palette, polices } from '../../src/theme';
 import Entete from '../../src/components/Entete';
 import Forme from '../../src/components/Forme';
 import { Mono } from '../../src/components/ui';
+import Tuile, { PetitBouton } from '../../src/components/Tuile';
 
 const MOI = { nom: 'Maeli', no: 142 };
 const FAKE = [
@@ -21,7 +24,6 @@ const FAKE = [
   ['Jules', '@jules.krak', 'Uccle'], ['Lina', '@lina.neon', 'Jette'], ['Adam', '@adam.ptx', 'Laeken'],
   ['Zoé', '@zoe.zine', 'Saint-Josse'], ['Rayan', '@rayan.wtf', 'Evere'], ['Maya', '@maya.paste', 'Koekelberg'],
 ];
-const BOARDS = { m1: 'enseignes', m2: 'stickers', m3: 'wtf' };
 
 // Un chiffre qui monte de 0 à sa valeur (U.count)
 function Compteur({ valeur, depart, style }) {
@@ -59,7 +61,7 @@ function FicheProfil({ p, c, t, me, match }) {
       </View>
       {me && match && (
         <View style={{ position: 'absolute', right: 18, top: '50%', marginTop: -20, paddingHorizontal: 12, paddingVertical: 3, borderWidth: 3, borderColor: palette.orange, borderRadius: 10, transform: [{ rotate: '-12deg' }] }}>
-          <Text style={{ fontFamily: polices.display, fontSize: 24, color: palette.orange }}>MATCH</Text>
+          <Text style={{ fontFamily: polices.display, fontSize: 24, color: palette.orange }}>FIND</Text>
         </View>
       )}
     </View>
@@ -67,11 +69,41 @@ function FicheProfil({ p, c, t, me, match }) {
 }
 
 export default function Profil() {
-  const { c, t, captures, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, buzz } = useSlap();
+  const { c, t, captures, mesSlaps, lang, setLang, mode, basculerMode, vibrations, basculerVibrations, boards, nomBoard, retirerDuBoard, buzz, ouvrirFiche, retirer, toast, avatarId, choisirAvatar } = useSlap();
   const { top, bottom } = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
-  const s = useMemo(() => statistiques(captures), [captures]);
-  const avatar = useMemo(() => captures.find((x) => x.categorie === 'stickers') ?? captures[0], [captures]);
+  // Tous les chiffres viennent de MES slaps : leur nombre, la série, les spots, la récolte, les badges
+  const s = useMemo(() => statistiques(mesSlaps), [mesSlaps]);
+  // Ma photo de profil : le slap choisi, sinon mon premier
+  const avatar = useMemo(() => mesSlaps.find((x) => x.id === avatarId) ?? mesSlaps[0] ?? null, [mesSlaps, avatarId]);
+  const [choixAvatar, setChoixAvatar] = useState(false);
+  // 3 tuiles par ligne dans une cellule (marges : la page et la cellule)
+  const largeurTuile = (W - 2 * mesures.pad - 36 - 16) / 3;
+
+  const mettreEnProfil = (it) => {
+    choisirAvatar(it.id);
+    buzz();
+    toast(t('toast.avatar'));
+  };
+  const supprimer = (it) => {
+    Alert.alert(t('sheet.delete'), t('sheet.confirm', { t: it.titre }), [
+      { text: t('sheet.cancel'), style: 'cancel' },
+      {
+        text: t('sheet.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await supprimerCapture(it.id);
+            retirer(it.id);
+            if (avatarId === it.id) choisirAvatar(null);
+            toast(t('toast.deleted'));
+          } catch (erreur) {
+            Alert.alert(t('sheet.delete'), erreur.message);
+          }
+        },
+      },
+    ]);
+  };
 
   // ---------- LA RECHERCHE DANS LE FICHIER ----------
   const [chasse, setChasse] = useState(false);
@@ -89,11 +121,11 @@ export default function Profil() {
         bio: `${handle} — ${city}`,
         no: 1000 + ((k * 397) % 8000),
         color: CATS[CAT_ORDER[k % 4]].color,
-        pic: captures.length ? captures[(k * 5 + 3) % captures.length].image : null,
+        pic: captures.length ? captures[(k * 5 + 3) % captures.length].miniature : null,
       })),
     [captures]
   );
-  const moi = { name: MOI.nom, bio: t('me.bio'), no: MOI.no, color: palette.orange, pic: avatar?.image };
+  const moi = { name: MOI.nom, bio: t('me.bio'), no: MOI.no, color: palette.orange, pic: avatar?.miniature };
   const fichier = [...fakes, moi];
 
   const finir = useCallback(() => {
@@ -162,11 +194,16 @@ export default function Profil() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: mesures.gap }}>
           {/* ---------- QUI ---------- */}
           <View style={[cellule, { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
-            <View style={{ padding: 3, borderRadius: 50, backgroundColor: palette.orange }}>
+            <Pressable
+              onPress={() => mesSlaps.length && setChoixAvatar(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('me.pickHint')}
+              style={{ padding: 3, borderRadius: 50, backgroundColor: palette.orange }}
+            >
               <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 4, borderColor: '#fff', overflow: 'hidden', backgroundColor: '#000' }}>
-                {avatar && <Image source={avatar.image} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />}
+                {avatar && <Image source={avatar.miniature} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />}
               </View>
-            </View>
+            </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Mono style={{ color: palette.orange }}>{t('me.kicker')}</Mono>
               <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: polices.display, fontSize: Math.max(62, Math.min(W * 0.18, 140)) * 0.85, color: c.fg }}>
@@ -206,31 +243,59 @@ export default function Profil() {
             </View>
           </View>
 
+          {/* ---------- TES SLAPS ---------- */}
+          <View style={[cellule, { width: '100%' }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text accessibilityRole="header" style={h3}>
+                {t('me.mine')}
+              </Text>
+              <Mono style={{ color: c.dim }}>{mesSlaps.length}</Mono>
+            </View>
+            {mesSlaps.length === 0 ? (
+              <Text style={{ fontFamily: polices.body, fontSize: 14, color: c.dim }}>{t('me.mineEmpty')}</Text>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {mesSlaps.map((it) => (
+                  <Tuile key={it.id} item={it} largeur={largeurTuile} onPress={() => ouvrirFiche(it)}>
+                    <PetitBouton label={t('sheet.avatar')} actif={avatar?.id === it.id} onPress={() => mettreEnProfil(it)}>
+                      <Text style={{ color: '#fff', fontSize: 13 }}>★</Text>
+                    </PetitBouton>
+                    <PetitBouton label={t('sheet.delete')} onPress={() => supprimer(it)}>
+                      <Text style={{ color: '#fff', fontSize: 13 }}>✕</Text>
+                    </PetitBouton>
+                  </Tuile>
+                ))}
+              </View>
+            )}
+          </View>
+
           {/* ---------- MOODBOARDS ---------- */}
           <View style={[cellule, { width: '100%' }]}>
             <Text accessibilityRole="header" style={h3}>
               Moodboards
             </Text>
-            <View style={{ gap: 10 }}>
-              {Object.entries(BOARDS).map(([b, cat]) => {
-                // ce qui a été ajouté avec « + Moodboard », puis les captures de la famille
-                const ajout = boards[b].map((id) => captures.find((x) => x.id === id)).filter(Boolean);
-                const items = [...new Set([...ajout, ...captures.filter((x) => x.categorie === cat)])];
+            <View style={{ gap: 22 }}>
+              {boards.map((b) => {
+                const items = b.ids.map((id) => captures.find((x) => x.id === id)).filter(Boolean);
                 return (
-                  <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, borderRadius: 22, backgroundColor: c.cell2 }}>
-                    <View style={{ width: 98, height: 76 }}>
-                      {items.slice(0, 3).map((it, k) => (
-                        <Image
-                          key={it.id}
-                          source={it.image}
-                          style={{ position: 'absolute', top: 0, left: k * 20, width: 56, height: 72, borderRadius: 12, borderWidth: 3, borderColor: '#fff', transform: [{ rotate: `${(k - 1) * 8}deg` }] }}
-                        />
-                      ))}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: polices.display, fontSize: 19, lineHeight: 20, color: c.fg, marginBottom: 4 }}>{t('board.' + b)}</Text>
+                  <View key={b.id} style={{ gap: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+                      <Text style={{ flex: 1, fontFamily: polices.display, fontSize: 19, lineHeight: 22, color: c.fg }}>{nomBoard(b)}</Text>
                       <Mono style={{ fontSize: 9.5, color: c.dim }}>{t('board.refs', { n: items.length })}</Mono>
                     </View>
+                    {items.length === 0 ? (
+                      <Text style={{ fontFamily: polices.body, fontSize: 13, color: c.dim }}>{t('board.empty')}</Text>
+                    ) : (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        {items.map((it) => (
+                          <Tuile key={it.id} item={it} largeur={largeurTuile} onPress={() => ouvrirFiche(it)}>
+                            <PetitBouton label={t('board.remove')} onPress={() => retirerDuBoard(b.id, it.id)}>
+                              <Text style={{ color: '#fff', fontSize: 13 }}>✕</Text>
+                            </PetitBouton>
+                          </Tuile>
+                        ))}
+                      </View>
+                    )}
                   </View>
                 );
               })}
@@ -321,6 +386,33 @@ export default function Profil() {
           </Mono>
         </Animated.View>
       )}
+      <Modal visible={choixAvatar} transparent animationType="fade" onRequestClose={() => setChoixAvatar(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)' }} onPress={() => setChoixAvatar(false)} accessibilityLabel={t('aria.close')} />
+        <View style={{ position: 'absolute', left: 8, right: 8, bottom: bottom + 8, maxHeight: '80%', borderRadius: mesures.r, backgroundColor: c.cell, padding: 18 }}>
+          <Text accessibilityRole="header" style={h3}>
+            {t('me.pick')}
+          </Text>
+          <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {mesSlaps.map((it) => (
+              <Tuile
+                key={it.id}
+                item={it}
+                largeur={largeurTuile}
+                onPress={() => {
+                  mettreEnProfil(it);
+                  setChoixAvatar(false);
+                }}
+              >
+                {avatar?.id === it.id ? (
+                  <PetitBouton label={t('sheet.isAvatar')} actif onPress={() => setChoixAvatar(false)}>
+                    <Text style={{ color: '#fff', fontSize: 13 }}>★</Text>
+                  </PetitBouton>
+                ) : null}
+              </Tuile>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
       <Entete />
     </View>
   );

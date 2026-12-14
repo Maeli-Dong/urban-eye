@@ -121,7 +121,7 @@ function Ticket({ it, i, t, locale }) {
   return (
     <View style={{ backgroundColor: c.color, borderRadius: mesures.r, padding: 10, gap: 4 }}>
       <View style={{ borderRadius: 22, overflow: 'hidden', aspectRatio: 4 / 3.4, backgroundColor: '#000' }}>
-        <Image source={it.image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Image source={it.miniature} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         <Text style={{ position: 'absolute', left: 16, right: 16, bottom: 14, fontFamily: polices.display, fontSize: 28, lineHeight: 29, color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 20 }}>{it.titre}</Text>
       </View>
       <View style={{ paddingTop: 14, paddingHorizontal: 10, paddingBottom: 8, gap: 6 }}>
@@ -219,9 +219,102 @@ function Paquet({ deck, t, locale, ouvrirFiche, buzz, largeur }) {
   );
 }
 
+// ================= UN BADGE =================
+// Touché : il saute et s'écrase en rebondissant (.jump du prototype), puis reste penché en diagonale,
+// et sa carte s'ouvre au-dessus : son nom, sa règle et où j'en suis. Retouché : tout se referme.
+function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
+  const saut = useRef(new Animated.Value(0)).current;
+  const ouverture = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(ouverture, { toValue: ouvert ? 1 : 0, friction: 6, tension: 90, useNativeDriver: true }).start();
+  }, [ouvert, ouverture]);
+  const toucher = () => {
+    saut.setValue(0);
+    Animated.timing(saut, { toValue: 1, duration: 750, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    onPress();
+  };
+  const k = [0, 0.15, 0.4, 0.62, 0.78, 1];
+  const carteL = Math.min(230, w * 2.3);
+  // la carte reste dans l'écran : alignée à gauche, au centre ou à droite selon la colonne
+  const gauche = col === 0 ? 0 : col === 2 ? w - carteL : (w - carteL) / 2;
+  const valeur = b.but - b.reste;
+  return (
+    <View style={{ width: w, marginHorizontal: 3, alignItems: 'center', zIndex: ouvert ? 20 : 0, elevation: ouvert ? 20 : 0 }}>
+      <Pressable
+        onPress={toucher}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: ouvert }}
+        accessibilityLabel={`${nom}${b.got ? '' : `, ${Math.round(b.progress * 100)} %`}`}
+        style={{ alignItems: 'center', gap: 8 }}
+      >
+        <Animated.View
+          style={{
+            opacity: b.got ? 1 : 0.28,
+            transform: [
+              { translateY: saut.interpolate({ inputRange: k, outputRange: [0, 0, -0.22 * w, 0, -0.05 * w, 0] }) },
+              { scaleX: saut.interpolate({ inputRange: k, outputRange: [1, 1.12, 0.92, 1.1, 0.98, 1] }) },
+              { scaleY: saut.interpolate({ inputRange: k, outputRange: [1, 0.86, 1.1, 0.9, 1.02, 1] }) },
+              { rotate: ouverture.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-14deg'] }) },
+              { scale: ouverture.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+            ],
+          }}
+        >
+          <Sticker bg={b.got ? P[b.color] : '#4A4A4A'} fg={b.got ? (b.color === 'ink' ? P.coral : P.white) : '#CFCFCF'} text={nom.toUpperCase() + ' —'} width={w} />
+        </Animated.View>
+        <Mono style={{ fontSize: 9, lineHeight: 12, textAlign: 'center' }}>{nom}</Mono>
+        {!b.got && (
+          <View style={{ width: '80%', height: 4, borderRadius: 4, backgroundColor: c.line, overflow: 'hidden' }}>
+            <View style={{ width: `${b.progress * 100}%`, height: 4, backgroundColor: P.orange }} />
+          </View>
+        )}
+      </Pressable>
+      {/* la carte du badge, qui s'ouvre au-dessus */}
+      <Animated.View
+        pointerEvents={ouvert ? 'auto' : 'none'}
+        style={{
+          position: 'absolute',
+          bottom: '96%',
+          left: gauche,
+          width: carteL,
+          padding: 14,
+          gap: 6,
+          borderRadius: 20,
+          backgroundColor: b.got ? P[b.color] : '#1E1E1E',
+          borderWidth: 3,
+          borderColor: '#fff',
+          shadowColor: '#000',
+          shadowOpacity: 0.4,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 8 },
+          opacity: ouverture,
+          transform: [
+            { translateY: ouverture.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
+            { scale: ouverture.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+            { rotate: ouverture.interpolate({ inputRange: [0, 1], outputRange: ['8deg', '-3deg'] }) },
+          ],
+        }}
+      >
+        <Mono style={{ fontSize: 9, color: b.color === 'ink' && b.got ? P.coral : 'rgba(255,255,255,0.75)' }}>
+          {b.got ? t('badge.got') : t('badge.locked')}
+        </Mono>
+        <Text style={{ fontFamily: polices.display, fontSize: 22, lineHeight: 24, color: '#fff' }}>{nom}</Text>
+        <Text style={{ fontFamily: polices.body, fontSize: 13, lineHeight: 18, color: '#fff' }}>{t('badge.' + b.id + '.d')}</Text>
+        <View style={{ height: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', marginTop: 4 }}>
+          <View style={{ width: `${b.progress * 100}%`, height: 6, backgroundColor: '#fff' }} />
+        </View>
+        <Mono style={{ fontSize: 10, color: '#fff' }}>
+          {Math.min(valeur, b.but)} / {b.but}
+        </Mono>
+      </Animated.View>
+    </View>
+  );
+}
+
 // ================= LA PAGE =================
 export default function Concept() {
-  const { c, t, locale, captures, ouvrirFiche, buzz, setFiltreDemande, wipe } = useSlap();
+  const { c, t, locale, captures, mesSlaps, ouvrirFiche, buzz, setFiltreDemande, wipe } = useSlap();
+  // le badge dont la carte est ouverte (un seul à la fois)
+  const [badgeOuvert, setBadgeOuvert] = useState(null);
   const { top, bottom } = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const logo = useRef(null);
@@ -239,6 +332,8 @@ export default function Concept() {
   const largeurSticker = Math.max(74, Math.min(W * 0.21, 132));
 
   const s = useMemo(() => statistiques(captures), [captures]);
+  // la série et les badges : seulement MES slaps (comme le profil)
+  const moi = useMemo(() => statistiques(mesSlaps), [mesSlaps]);
   const deck = useMemo(() => captures.slice(0, 8), [captures]);
   const couverture = useMemo(() => {
     const o = {};
@@ -426,7 +521,7 @@ export default function Concept() {
                   style={{ flex: on ? 3.2 : 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', backgroundColor: cat.color }}
                 >
                   <View style={{ position: 'absolute', left: 6, top: 6, right: 6, bottom: 64, borderRadius: 17, overflow: 'hidden', backgroundColor: '#000' }}>
-                    {cov && <Image source={cov.image} style={{ width: '100%', height: '100%', transform: [{ scale: on ? 1 : 1.12 }] }} resizeMode="cover" />}
+                    {cov && <Image source={cov.miniature} style={{ width: '100%', height: '100%', transform: [{ scale: on ? 1 : 1.12 }] }} resizeMode="cover" />}
                     {/* en N&B dans le prototype tant que la famille est fermée : ici, assombrie */}
                     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: on ? 'transparent' : 'rgba(0,0,0,0.45)' }} />
                   </View>
@@ -503,7 +598,7 @@ export default function Concept() {
                 }}
               >
                 <Pressable onPress={() => ouvrirFiche(it)} accessibilityRole="button" accessibilityLabel={it.titre}>
-                  <Image source={it.image} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: 13 }} resizeMode="cover" />
+                  <Image source={it.miniature} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: 13 }} resizeMode="cover" />
                 </Pressable>
               </Animated.View>
             );
@@ -532,11 +627,11 @@ export default function Concept() {
         <View style={{ marginTop: 20, paddingHorizontal: PAD, gap: mesures.gap }}>
           <View style={{ backgroundColor: P.brun, borderRadius: mesures.r, padding: 22, gap: 10 }}>
             <Mono style={{ color: P.coral }}>{t('streak.kicker')}</Mono>
-            <Text style={{ fontFamily: polices.display, fontSize: 150, lineHeight: 130, color: '#fff', paddingTop: 10 }}>{String(s.serie).padStart(2, '0')}</Text>
+            <Text style={{ fontFamily: polices.display, fontSize: 150, lineHeight: 130, color: '#fff', paddingTop: 10 }}>{String(moi.serie).padStart(2, '0')}</Text>
             <Text style={{ fontFamily: polices.display, fontSize: 26, color: '#fff' }}>{t('streak.lbl')}</Text>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, marginBottom: 4 }}>
               {[...t('streak.week')].map((j, k) => {
-                const d = s.semaine[k];
+                const d = moi.semaine[k];
                 return (
                   <View
                     key={k}
@@ -558,7 +653,7 @@ export default function Concept() {
               })}
             </View>
             <TexteRiche
-              texte={s.prochain ? t('streak.p', { n: s.prochain.reste, badge: t('badge.' + s.prochain.id) }) : t('streak.all')}
+              texte={moi.prochain ? t('streak.p', { n: moi.prochain.reste, badge: t('badge.' + moi.prochain.id) }) : t('streak.all')}
               style={{ fontFamily: polices.body, fontSize: 15, lineHeight: 21, color: 'rgba(255,255,255,0.75)' }}
               styleB={{ color: '#fff' }}
             />
@@ -567,27 +662,24 @@ export default function Concept() {
           <View style={{ borderRadius: mesures.r, borderWidth: 1, borderColor: c.line, backgroundColor: c.cell, padding: 18, gap: 16 }}>
             <Mono style={{ color: P.orange }}>Badges</Mono>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
-              {s.badges.map((b) => {
+              {moi.badges.map((b, k) => {
                 const nom = t('badge.' + b.id);
                 const w = (W - 2 * PAD - 36 - 20) / 3;
                 return (
-                  <Appui
+                  <Badge
                     key={b.id}
-                    onPress={() => buzz()}
-                    accessibilityRole="image"
-                    accessibilityLabel={`${nom}${b.got ? '' : `, ${Math.round(b.progress * 100)} %`}`}
-                    style={{ width: w, marginHorizontal: 3, alignItems: 'center', gap: 8 }}
-                  >
-                    <View style={{ opacity: b.got ? 1 : 0.28 }}>
-                      <Sticker bg={b.got ? P[b.color] : '#4A4A4A'} fg={b.got ? (b.color === 'ink' ? P.coral : P.white) : '#CFCFCF'} text={nom.toUpperCase() + ' —'} width={w} />
-                    </View>
-                    <Mono style={{ fontSize: 9, lineHeight: 12, textAlign: 'center' }}>{nom}</Mono>
-                    {!b.got && (
-                      <View style={{ width: '80%', height: 4, borderRadius: 4, backgroundColor: c.line, overflow: 'hidden' }}>
-                        <View style={{ width: `${b.progress * 100}%`, height: 4, backgroundColor: P.orange }} />
-                      </View>
-                    )}
-                  </Appui>
+                    b={b}
+                    nom={nom}
+                    w={w}
+                    col={k % 3}
+                    ouvert={badgeOuvert === b.id}
+                    onPress={() => {
+                      buzz(true);
+                      setBadgeOuvert((o) => (o === b.id ? null : b.id));
+                    }}
+                    c={c}
+                    t={t}
+                  />
                 );
               })}
             </View>

@@ -2,7 +2,7 @@
 // qui tourne lentement. Sur téléphone, une bande horizontale ; en solo, une colonne verticale.
 // La position (f) est calculée par la galerie à chaque image et envoyée au téléphone :
 // toutes les cartes se placent d'elles-mêmes (Animated, pilote natif), sans re-rendu React.
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { Animated, Image, Pressable, Text, View } from 'react-native';
 import { CATS, polices } from '../theme';
 import Forme from './Forme';
@@ -38,7 +38,10 @@ const echantillons = (n, g, axe) => {
   };
 };
 
-const Carte = memo(function Carte({ item, j, n, f, focus, e, axe, cw, ch, W, H, onPress }) {
+// memo : une carte ne se redessine que si SES données changent (pas à chaque photo de face).
+// onCarte est stable (useCallback dans la galerie) : la fonction du toucher est créée ici, une fois.
+const Carte = memo(function Carte({ item, j, n, f, focus, e, axe, cw, ch, W, H, D, i, onCarte }) {
+  const onPress = useCallback(() => onCarte(D, i), [onCarte, D, i]);
   const dRaw = useMemo(() => Animated.modulo(Animated.add(Animated.multiply(f, -1), j + n / 2 + 2 * n), n), [f, j, n]);
   const it = (out) => dRaw.interpolate({ inputRange: e.input, outputRange: out, extrapolate: 'clamp' });
   const front = it(e.front);
@@ -66,7 +69,7 @@ const Carte = memo(function Carte({ item, j, n, f, focus, e, axe, cw, ch, W, H, 
         accessibilityLabel={`${item.titre}, ${item.lieu}`}
         style={{ flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000' }}
       >
-        <Image source={item.image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Image source={item.miniature} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', justifyContent: 'space-between', opacity: front }}>
           <View style={pastille}>
             <Forme cat={item.categorie} size={14} />
@@ -113,7 +116,9 @@ export default function Tambour({ D, list, axe, cw, ch, zone, visible, panHandle
           ch={ch}
           W={zone.w}
           H={zone.h}
-          onPress={() => onCarte(D, i)}
+          D={D}
+          i={i}
+          onCarte={onCarte}
         />
       ))}
     </Animated.View>
