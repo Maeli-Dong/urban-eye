@@ -332,3 +332,8 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 - La carte d'un badge, dans Concept, prend toute la largeur de la rangée, avec un texte et une barre plus grands.
 - Un moodboard se renomme (crayon) ou se supprime (poubelle, avec confirmation) depuis l'en-tête de sa galerie. Les captures restent dans l'archive.
 - Retour d'une collection (ou des crédits) vers le profil : la recherche « FIND » ne se rejoue plus, la page reste comme on l'a laissée. Les compteurs partent du chiffre affiché, pas de 0.
+
+## Lundi 14 décembre 2026 (soir) - La clé du build
+
+- Réponse du prof au résumé du problème de clé : renommer ma variable. `EXPO_PUBLIC_CLE_API` devient `EXPO_PUBLIC_CLE_MAELI` dans `.env`, `.env.exemple` et `src/api.js` (et dans CLAUDE.md et SECURITE.md). Le projet EAS de la classe n'a pas de variable à ce nom : mon `.env` ne sera plus écrasé. Pas de variable EAS ni de profil à part, et la variable commune n'est pas touchée.
+- À faire : relancer `eas build --platform android --profile production`, vérifier dans le journal d'EAS que `EXPO_PUBLIC_CLE_MAELI` est chargée depuis `.env`, puis tester l'envoi d'une capture depuis l'app installée par Google Play.

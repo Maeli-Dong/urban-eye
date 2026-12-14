@@ -21,7 +21,7 @@ eas build --platform android --profile production
 
 - `src/api.js` : le SEUL fichier qui parle au serveur (`lireCaptures`, `lireCapture`, `envoyerCapture`, `supprimerCapture`). Les écrans ne connaissent ni l'adresse ni la forme des réponses.
 - `src/theme.js` : toutes les couleurs, polices et mesures. Une couleur et une forme par catégorie (`CATS`, `CAT_ORDER`). Aucun écran n'écrit une couleur en dur.
-- `.env` (modèle : `.env.exemple`) : `EXPO_PUBLIC_API_URL` (l'adresse de l'API) et `EXPO_PUBLIC_CLE_API` (la clé d'écriture). Ignoré par Git, envoyé au build par `.easignore`.
+- `.env` (modèle : `.env.exemple`) : `EXPO_PUBLIC_API_URL` (l'adresse de l'API) et `EXPO_PUBLIC_CLE_MAELI` (la clé d'écriture ; un nom à moi, pour que la variable commune du projet EAS de la classe ne l'écrase pas). Ignoré par Git, envoyé au build par `.easignore`.
 
 Autour : les écrans sont dans `app/` (un fichier = un écran : `(tabs)/index.js` la galerie, `concept.js`, `spots.js`, `profil.js`, `nouvelle.js` la prise de vue et l'envoi, `capture/[id].js` la page d'une capture, `credits.js`), les composants dans `src/components/`, l'état partagé, la langue et les statistiques dans `src/slap/`.
 
