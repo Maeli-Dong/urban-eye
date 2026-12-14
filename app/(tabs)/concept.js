@@ -222,7 +222,7 @@ function Paquet({ deck, t, locale, ouvrirFiche, buzz, largeur }) {
 // ================= UN BADGE =================
 // Touché : il saute et s'écrase en rebondissant (.jump du prototype), puis reste penché en diagonale,
 // et sa carte s'ouvre au-dessus : son nom, sa règle et où j'en suis. Retouché : tout se referme.
-function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
+function Badge({ b, nom, w, col, rangee, ouvert, onPress, c, t }) {
   const saut = useRef(new Animated.Value(0)).current;
   const ouverture = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -234,9 +234,9 @@ function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
     onPress();
   };
   const k = [0, 0.15, 0.4, 0.62, 0.78, 1];
-  const carteL = Math.min(230, w * 2.3);
-  // la carte reste dans l'écran : alignée à gauche, au centre ou à droite selon la colonne
-  const gauche = col === 0 ? 0 : col === 2 ? w - carteL : (w - carteL) / 2;
+  // la carte prend toute la largeur de la rangée de badges (grande, lisible), quelle que soit la colonne
+  const carteL = rangee;
+  const gauche = -(col * (w + 6) + 3);
   const valeur = b.but - b.reste;
   return (
     <View style={{ width: w, marginHorizontal: 3, alignItems: 'center', zIndex: ouvert ? 20 : 0, elevation: ouvert ? 20 : 0 }}>
@@ -276,9 +276,9 @@ function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
           bottom: '96%',
           left: gauche,
           width: carteL,
-          padding: 14,
-          gap: 6,
-          borderRadius: 20,
+          padding: 20,
+          gap: 10,
+          borderRadius: 24,
           backgroundColor: b.got ? P[b.color] : '#1E1E1E',
           borderWidth: 3,
           borderColor: '#fff',
@@ -294,15 +294,15 @@ function Badge({ b, nom, w, col, ouvert, onPress, c, t }) {
           ],
         }}
       >
-        <Mono style={{ fontSize: 9, color: b.color === 'ink' && b.got ? P.coral : 'rgba(255,255,255,0.75)' }}>
+        <Mono style={{ fontSize: 11, color: b.color === 'ink' && b.got ? P.coral : 'rgba(255,255,255,0.75)' }}>
           {b.got ? t('badge.got') : t('badge.locked')}
         </Mono>
-        <Text style={{ fontFamily: polices.display, fontSize: 22, lineHeight: 24, color: '#fff' }}>{nom}</Text>
-        <Text style={{ fontFamily: polices.body, fontSize: 13, lineHeight: 18, color: '#fff' }}>{t('badge.' + b.id + '.d')}</Text>
-        <View style={{ height: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', marginTop: 4 }}>
-          <View style={{ width: `${b.progress * 100}%`, height: 6, backgroundColor: '#fff' }} />
+        <Text style={{ fontFamily: polices.display, fontSize: 32, lineHeight: 34, color: '#fff' }}>{nom}</Text>
+        <Text style={{ fontFamily: polices.body, fontSize: 16, lineHeight: 22, color: '#fff' }}>{t('badge.' + b.id + '.d')}</Text>
+        <View style={{ height: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', marginTop: 6 }}>
+          <View style={{ width: `${b.progress * 100}%`, height: 10, backgroundColor: '#fff' }} />
         </View>
-        <Mono style={{ fontSize: 10, color: '#fff' }}>
+        <Mono style={{ fontSize: 12, color: '#fff' }}>
           {Math.min(valeur, b.but)} / {b.but}
         </Mono>
       </Animated.View>
@@ -719,6 +719,7 @@ export default function Concept() {
                           nom={nom}
                           w={w}
                           col={k % 3}
+                          rangee={W - 2 * PAD - 36}
                           ouvert={badgeOuvert === b.id}
                           onPress={() => {
                             buzz(true);

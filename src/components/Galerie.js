@@ -33,7 +33,7 @@ function shuffle(a, seed) {
   return a;
 }
 
-export default function Galerie({ source = null, titre = null, fermer = null }) {
+export default function Galerie({ source = null, titre = null, fermer = null, actions = null }) {
   const { c, t, captures: toutes, etat, recharger, ouvrirFiche, buzz, filtreDemande, setFiltreDemande } = useSlap();
   // l'onglet montre toute l'archive ; le profil, seulement ses photos (mes slaps, un moodboard)
   const captures = source ?? toutes;
@@ -173,7 +173,8 @@ export default function Galerie({ source = null, titre = null, fermer = null }) 
         const axe = () => (D.k === soloRef.current ? 'y' : 'x');
         // « Capture » : le tambour prend le doigt dès qu'il bouge, même s'il a commencé sur une photo
         // (sinon la photo gardait le doigt et il fallait un grand geste)
-        const bouge = (_, g) => (axe() === 'x' ? Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy) : Math.abs(g.dy) > 4);
+        // 10 px : un doigt qui touche une photo bouge toujours un peu ; en dessous, c'est un toucher (la fiche s'ouvre)
+        const bouge = (_, g) => (axe() === 'x' ? Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) : Math.abs(g.dy) > 10);
         return PanResponder.create({
           onMoveShouldSetPanResponder: bouge,
           onMoveShouldSetPanResponderCapture: bouge,
@@ -496,6 +497,7 @@ export default function Galerie({ source = null, titre = null, fermer = null }) 
             {titre}
           </Text>
           <Mono style={{ color: c.dim }}>{captures.length}</Mono>
+          {actions}
         </View>
       ) : (
         <Entete />

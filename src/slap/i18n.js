@@ -169,6 +169,15 @@ const D = {
   'board.tapOut': ['tap to remove', 'toucher pour retirer', 'tik om te verwijderen'],
   'board.create': ['Create', 'Créer', 'Maken'],
   'board.empty': ['Empty for now: add slaps from their sheet (+ Moodboard).', 'Vide pour l’instant : ajoute des slaps depuis leur fiche (+ Moodboard).', 'Nog leeg: voeg slaps toe vanuit hun fiche (+ Moodboard).'],
+  'board.rename': ['Rename', 'Renommer', 'Hernoemen'],
+  'board.renameTitle': ['Rename this moodboard', 'Renommer ce moodboard', 'Dit moodboard hernoemen'],
+  'board.delete': ['Delete', 'Supprimer', 'Verwijderen'],
+  'board.deleteTitle': ['Delete “{nom}”?', 'Supprimer « {nom} » ?', '“{nom}” verwijderen?'],
+  'board.deleteHint': ['The moodboard disappears; the slaps stay in the archive.', 'Le moodboard disparaît ; les slaps restent dans l’archive.', 'Het moodboard verdwijnt; de slaps blijven in het archief.'],
+  'board.save': ['Save', 'Enregistrer', 'Opslaan'],
+  'board.cancel': ['Cancel', 'Annuler', 'Annuleren'],
+  'toast.boardRenamed': ['Moodboard renamed', 'Moodboard renommé', 'Moodboard hernoemd'],
+  'toast.boardDeleted': ['Moodboard deleted', 'Moodboard supprimé', 'Moodboard verwijderd'],
   'board.remove': ['Remove from this moodboard', 'Retirer de ce moodboard', 'Uit dit moodboard halen'],
 
   // galerie

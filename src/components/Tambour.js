@@ -99,6 +99,10 @@ export default function Tambour({ D, list, axe, cw, ch, zone, visible, panHandle
   return (
     <Animated.View
       {...panHandlers}
+      // le doigt se pose : le tambour s'arrête sous lui, pour que la photo touchée ne file pas
+      onTouchStart={() => {
+        D.hold = performance.now() + 2500;
+      }}
       pointerEvents={visible ? 'auto' : 'none'}
       style={{ position: 'absolute', left: zone.x, top: zone.y, width: zone.w, height: zone.h, opacity: visible ? 1 : 0 }}
     >

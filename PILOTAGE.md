@@ -328,3 +328,7 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 - La carte de couleur entre les onglets attend que la nouvelle page soit affichée (useEcranPret) avant de repartir, 4 s au plus : on ne revoit plus l'ancienne page pendant que Concept se construit.
 - Les badges sont rangés par niveau : Chasseur débutant, Chasseur confirmé, Chasseur pro, Légende de Bruxelles. Mon rang (affiché dans Concept et sous mon nom dans le profil) monte avec le nombre de badges gagnés : 4, 8, puis 13.
 - Dans la fiche, toucher un moodboard qui contient déjà la photo l'en retire.
+- (suite, même jour) On ne pouvait plus toucher une photo de la galerie : avec un seuil de 4 px, le tambour prenait le doigt au moindre tremblement d'un toucher, et la photo ne recevait jamais le « toucher ». Seuil remonté à 10 px (le lâcher passe toujours à la carte suivante au moindre geste), et le tambour s'arrête dès que le doigt se pose, pour que la photo visée ne file pas.
+- La carte d'un badge, dans Concept, prend toute la largeur de la rangée, avec un texte et une barre plus grands.
+- Un moodboard se renomme (crayon) ou se supprime (poubelle, avec confirmation) depuis l'en-tête de sa galerie. Les captures restent dans l'archive.
+- Retour d'une collection (ou des crédits) vers le profil : la recherche « FIND » ne se rejoue plus, la page reste comme on l'a laissée. Les compteurs partent du chiffre affiché, pas de 0.

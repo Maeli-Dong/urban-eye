@@ -28,13 +28,17 @@ const FAKE = [
 // Un chiffre qui monte de 0 à sa valeur (U.count)
 function Compteur({ valeur, depart, style }) {
   const [n, setN] = useState(0);
+  // on compte depuis le chiffre affiché (pas depuis 0) : un slap en plus ne refait pas tout le compte
+  const affiche = useRef(0);
+  affiche.current = n;
   useEffect(() => {
     if (!depart) return;
+    const de = affiche.current;
     const t0 = performance.now();
     let raf;
     const pas = (t) => {
       const k = Math.min(1, (t - t0) / 1000);
-      setN(Math.round(valeur * (1 - Math.pow(1 - k, 3))));
+      setN(Math.round(de + (valeur - de) * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(pas);
     };
     raf = requestAnimationFrame(pas);
@@ -125,6 +129,12 @@ export default function Profil() {
   const voile = useRef(new Animated.Value(1)).current;
   const feuille = useRef(new Animated.Value(0)).current;
   const minuteurs = useRef([]);
+  // on part vers une page du profil (Tes Slaps, un moodboard, les crédits) : au retour, pas de nouvelle recherche
+  const retour = useRef(false);
+  const allerVers = (chemin) => {
+    retour.current = true;
+    router.push(chemin);
+  };
 
   const fakes = useMemo(
     () =>
@@ -149,6 +159,16 @@ export default function Profil() {
 
   useFocusEffect(
     useCallback(() => {
+      // retour d'une collection : la page reste comme on l'a laissée (chiffres déjà comptés, pas de voile)
+      if (retour.current) {
+        retour.current = false;
+        minuteurs.current.forEach(clearTimeout);
+        minuteurs.current = [];
+        voile.setValue(0);
+        setChasse(false);
+        setCompte(true);
+        return;
+      }
       setCompte(false);
       setMatch(false);
       setI(0);
@@ -257,7 +277,7 @@ export default function Profil() {
           </View>
 
           {/* ---------- TES SLAPS : un lien vers leur galerie en tambours ---------- */}
-          <Collection titre={t('me.mine')} items={mesSlaps} vide={t('me.mineEmpty')} onPress={() => router.push('/collection/mes-slaps')} c={c} t={t} grand />
+          <Collection titre={t('me.mine')} items={mesSlaps} vide={t('me.mineEmpty')} onPress={() => allerVers('/collection/mes-slaps')} c={c} t={t} grand />
 
           {/* ---------- MOODBOARDS : chacun ouvre sa galerie en tambours ---------- */}
           <View style={[cellule, { width: '100%' }]}>
@@ -271,7 +291,7 @@ export default function Profil() {
                   titre={nomBoard(b)}
                   items={b.ids.map((id) => captures.find((x) => x.id === id)).filter(Boolean)}
                   vide={t('board.empty')}
-                  onPress={() => router.push('/collection/' + b.id)}
+                  onPress={() => allerVers('/collection/' + b.id)}
                   c={c}
                   t={t}
                 />
@@ -312,7 +332,7 @@ export default function Profil() {
                 {vibrations ? 'On' : 'Off'}
               </Mono>
             </Pressable>
-            <Pressable style={ligne} onPress={() => router.push('/credits')} accessibilityRole="link">
+            <Pressable style={ligne} onPress={() => allerVers('/credits')} accessibilityRole="link">
               <Text style={etiquette}>{t('me.credits')}</Text>
               <Mono gras style={{ color: palette.orange }}>
                 ↗

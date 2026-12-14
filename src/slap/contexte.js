@@ -147,6 +147,20 @@ export function SlapProvider({ children }) {
         ecrire('slap-boards-v2', liste);
         return nouveau.id;
       },
+      // renomme un moodboard (même ceux de départ : le nom choisi remplace la traduction)
+      renommerBoard: (boardId, nom) => {
+        const propre = nom.trim().slice(0, 40);
+        if (!propre) return;
+        const liste = boards.map((x) => (x.id === boardId ? { id: x.id, nom: propre, ids: x.ids } : x));
+        setBoards(liste);
+        ecrire('slap-boards-v2', liste);
+      },
+      // supprime un moodboard (les captures, elles, restent dans l'archive)
+      supprimerBoard: (boardId) => {
+        const liste = boards.filter((x) => x.id !== boardId);
+        setBoards(liste);
+        ecrire('slap-boards-v2', liste);
+      },
       retirerDuBoard: (boardId, id) => {
         const liste = boards.map((x) => (x.id === boardId ? { ...x, ids: x.ids.filter((y) => y !== id) } : x));
         setBoards(liste);
