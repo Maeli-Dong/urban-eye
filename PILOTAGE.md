@@ -337,3 +337,9 @@ Une entrée par séance. Quelques lignes par rubrique : des faits, pas des phras
 
 - Réponse du prof au résumé du problème de clé : renommer ma variable. `EXPO_PUBLIC_CLE_API` devient `EXPO_PUBLIC_CLE_MAELI` dans `.env`, `.env.exemple` et `src/api.js` (et dans CLAUDE.md et SECURITE.md). Le projet EAS de la classe n'a pas de variable à ce nom : mon `.env` ne sera plus écrasé. Pas de variable EAS ni de profil à part, et la variable commune n'est pas touchée.
 - À faire : relancer `eas build --platform android --profile production`, vérifier dans le journal d'EAS que `EXPO_PUBLIC_CLE_MAELI` est chargée depuis `.env`, puis tester l'envoi d'une capture depuis l'app installée par Google Play.
+
+## Vendredi 18 décembre 2026 - Le prototype « Design Slap » rattrape l'app
+
+- Dans le prototype web (dossier `Design Slap/`, hors Git) : les 15 badges de l'app, rangés par niveau (Chasseur débutant, confirmé, pro, Légende de Bruxelles) avec mon rang et le nombre de badges qui manquent pour le suivant. Toucher un badge : il saute, reste penché, et sa carte s'ouvre au-dessus (nom, règle, progression), sur toute la largeur de la rangée.
+- Profil du prototype : le tampon « MATCH » devient « FIND », mon rang s'affiche sous mon nom, le chiffre des badges vient des badges gagnés, et « Tes Slaps » (mes photos) est un lien qui ouvre la galerie en tambours avec seulement mes photos. Les moodboards ouvrent aussi leur galerie ; une puce « Tes Slaps ×» en tête des familles ramène à toute l'archive.
+- Adapté au prototype, qui n'a que 4 familles et pas de néons : « Chasseur de néons » compte les enseignes au néon, « Collectionneur » demande les 4 familles.
